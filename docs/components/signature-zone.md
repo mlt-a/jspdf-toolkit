@@ -97,6 +97,15 @@ doc.registerImage('signature', loadImageFromPath('./signature.png'));
 doc.signatureZone([{ label: 'The supplier', sublabel: 'John Doe', image: 'signature' }]);
 ```
 
+## Without a frame
+
+`border: false` draws no outline around the boxes. The label, sublabel and image keep their place in the box, so a
+signature can stand alone, without a frame.
+
+```ts
+doc.signatureZone([{ label: 'The advisor', sublabel: 'Jane Smith' }], { caption: 'Signed in London', border: false });
+```
+
 ## An item
 
 <!-- options: SignatureItem -->
@@ -124,6 +133,7 @@ doc.signatureZone([{ label: 'The supplier', sublabel: 'John Doe', image: 'signat
 | `gap`          | `number`                                                                    | `SPACING.xlarge`      | Space (mm) between the two boxes: 0 or more.                                                                                                                                                                                                                                         |
 | `caption`      | `string`                                                                    |                       | Line above the boxes, in italics, e.g. the place and date of signature. Not drawn without a box.                                                                                                                                                                                     |
 | `spaceAfter`   | `number`                                                                    | `theme.spacing.block` | Space (mm) under the boxes.                                                                                                                                                                                                                                                          |
+| `border`       | `boolean`                                                                   | `true`                | Whether each box is framed. `false` draws no outline: the label, sublabel, image and anchor keep their place in the box, and the box height and the bounds given to `renderAnchor` do not change.                                                                                    |
 | `renderAnchor` | `(ctx: DrawingContext, box: SignatureBoxBounds, anchorKey: string) => void` |                       | Called on every box that declares an `anchorKey` and has no `image`, after the box is drawn: place an e-signature anchor there. A box that already carries a signature image gets no anchor. `ctx.pageReference()` gives the page the box ends up on once the document is finalized. |
 
 <!-- /options -->
@@ -148,6 +158,8 @@ doc.signatureZone([{ label: 'The supplier', sublabel: 'John Doe', image: 'signat
   of items draws nothing.
 - **Width**: two boxes share the reading column, `gap` between them; a box alone takes half of it, on the left. A
   label and a sublabel longer than their box wrap to it, and the box grows to hold them.
+- **Border**: every box is framed; `border: false` draws no outline, and nothing else moves (the box height and the
+  bounds given to `renderAnchor` stay the same).
 - **Image**: drawn as large as it fits under the label and the sublabel, its ratio kept, on the left of the box; the box
   grows to hold it when `height` is too small. `imageOffsetX` and `imageOffsetY` move it.
 - **Warns** when an `image` is neither a registered name nor readable image data: the box is drawn without it.

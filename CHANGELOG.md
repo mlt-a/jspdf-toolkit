@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `signatureZone(…, { border: false })`: draws the boxes without their outline. The label, sublabel, image, caption
+  and anchor keep their place, and so does the height of the zone. `true` by default.
+
 ## [0.6.1] - 2026-11-20
 
 ### Changed

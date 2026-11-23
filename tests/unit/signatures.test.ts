@@ -190,6 +190,45 @@ describe('signature anchors', () => {
   });
 });
 
+describe('signature zone border', () => {
+  const boxes = [
+    { label: 'Advisor', sublabel: 'Jane Smith', image: PNG },
+    { label: 'Client', anchorKey: 'client' },
+  ];
+
+  /** Zone drawn with `border`, and what it painted: the texts, the image, the anchor bounds, the frames, the end. */
+  function drawWith(border: boolean | undefined) {
+    const doc = makeDoc();
+    const drawn = recordTexts(doc);
+    const addImage = vi.spyOn(doc.doc, 'addImage');
+    const rect = vi.spyOn(doc.doc, 'rect');
+    const renderAnchor = vi.fn();
+    drawSignatureZone(doc, boxes, { caption: 'Signed in London', border, renderAnchor });
+    const [, anchorBox] = renderAnchor.mock.calls[0];
+    return { drawn, image: addImage.mock.calls[0], rects: rect.mock.calls.length, anchorBox, endY: doc.getYPos() };
+  }
+
+  it('frames every box by default and with true', () => {
+    expect(drawWith(undefined).rects).toBe(2);
+    expect(drawWith(true).rects).toBe(2);
+  });
+
+  it('draws no frame with false, and keeps the text, image, anchor and height where they are', () => {
+    const framed = drawWith(true);
+    const bare = drawWith(false);
+    expect(bare.rects).toBe(0);
+    expect(bare.drawn).toEqual(framed.drawn);
+    expect(bare.image).toEqual(framed.image);
+    expect(bare.anchorBox).toEqual(framed.anchorBox);
+    expect(bare.endY).toBe(framed.endY);
+  });
+
+  it('does not change the height computed', () => {
+    const doc = makeDoc();
+    expect(computeSignatureZoneHeight(doc, boxes, { border: false })).toBe(computeSignatureZoneHeight(doc, boxes));
+  });
+});
+
 describe('signatureZone', () => {
   it('throws on more than two boxes', () => {
     const doc = makeDoc();

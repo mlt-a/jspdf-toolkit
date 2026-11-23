@@ -1234,6 +1234,7 @@ function signatureOptionCases(name: string, call: WithOptions): Case[] {
     ),
     ...option(`${name} caption`, NOT_TEXT, (d, v) => call(d, [{ label: 'A' }], { caption: v })),
     ...option(`${name} renderAnchor`, NOT_FUNCTION, (d, v) => call(d, [{ label: 'A' }], { renderAnchor: v })),
+    ...option(`${name} border`, NOT_FLAG, (d, v) => call(d, [{ label: 'A' }], { border: v })),
   ];
 }
 

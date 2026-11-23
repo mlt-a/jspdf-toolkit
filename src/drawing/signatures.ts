@@ -5,6 +5,7 @@ import {
   POSITIVE,
   checkedObjects,
   checkedText,
+  optionalBoolean,
   optionalFunction,
   optionalNumber,
   optionalText,
@@ -61,6 +62,11 @@ export interface SignatureZoneOptions {
   /** Space (mm) under the boxes. Default: `theme.spacing.block`. */
   spaceAfter?: number;
   /**
+   * Whether each box is framed. `false` draws no outline: the label, sublabel, image and anchor keep their place in the
+   * box, and the box height and the bounds given to `renderAnchor` do not change. Default: `true`.
+   */
+  border?: boolean;
+  /**
    * Called on every box that declares an `anchorKey` and has no `image`, after the box is drawn: place an e-signature
    * anchor there. A box that already carries a signature image gets no anchor. `ctx.pageReference()` gives the page the
    * box ends up on once the document is finalized.
@@ -91,12 +97,15 @@ interface SignatureZoneFrame {
   /** Requested height of every box. */
   height: number;
   spaceAfter: number;
+  border: boolean;
 }
 
 function signatureZoneFrame(ctx: DrawingContext, options: SignatureZoneOptions): SignatureZoneFrame {
   optionalText('signatureZone caption', options.caption);
   optionalFunction('signatureZone renderAnchor', options.renderAnchor);
+  const border = optionalBoolean('signatureZone border', options.border) ?? true;
   return {
+    border,
     gap: columnGap('signatureZone', options.gap),
     height: optionalNumber('signatureZone height (mm)', options.height, POSITIVE) ?? SIGNATURE.defaultHeight,
     spaceAfter: ctx.resolveSpaceAfter(options.spaceAfter),
@@ -200,7 +209,7 @@ export function drawSignatureZone(
 
     const layout = layoutSignatureZone(ctx, signatureBoxes, options, frame);
     const { boxes, gap, boxWidth, innerWidth, labelLines, sublabelLines, textBlockHeights, boxHeight: height } = layout;
-    const { spaceAfter } = frame;
+    const { spaceAfter, border } = frame;
 
     // Ensure enough space for entire signature zone
     ctx.ensureSpace(layout.captionHeight + height + spaceAfter);
@@ -219,9 +228,11 @@ export function drawSignatureZone(
       const boxX = margin + index * (boxWidth + gap);
       const boxY = boxStartY;
 
-      doc.setDrawColor(theme.colors.border);
-      doc.setLineWidth(LINE_WIDTH.normal);
-      doc.rect(boxX, boxY, boxWidth, height, 'S');
+      if (border) {
+        doc.setDrawColor(theme.colors.border);
+        doc.setLineWidth(LINE_WIDTH.normal);
+        doc.rect(boxX, boxY, boxWidth, height, 'S');
+      }
 
       let textY = boxY + BOX.padding + note.ascent;
       setTextStyle(ctx, 'italic');
