@@ -6,11 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
 ### Added
 
 - `signatureZone(…, { padded: false })`: aligns the label, sublabel and image of each box on its left edge, where the
   `caption` starts, instead of setting them in by 4 mm. Meant for `border: false`. The text wraps to the full width of
-  the box, `computeSignatureZoneHeight` measures the same width, and the box height and the bounds given to
+  the box, `computeSignatureZoneHeight` measures the same width, and the vertical padding and the bounds given to
   `renderAnchor` do not change. `true` by default.
 
 ## [0.7.0] - 2026-11-23
@@ -283,7 +285,8 @@ First public release: themed PDF generation on top of jsPDF, through a fluent, t
 - `@mlt-a/jspdf-toolkit/fonts/inter`: `interFonts`, Inter regular, bold and italic.
 - ESM only, typed, with `jspdf` as the only peer dependency. Runs on Node 20 and later, and in the browser.
 
-[Unreleased]: https://github.com/mlt-a/jspdf-toolkit/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/mlt-a/jspdf-toolkit/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/mlt-a/jspdf-toolkit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/mlt-a/jspdf-toolkit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/mlt-a/jspdf-toolkit/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/mlt-a/jspdf-toolkit/compare/v0.5.0...v0.6.0
