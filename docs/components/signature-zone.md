@@ -106,18 +106,28 @@ signature can stand alone, without a frame.
 doc.signatureZone([{ label: 'The advisor', sublabel: 'Jane Smith' }], { caption: 'Signed in London', border: false });
 ```
 
+`padded: false` also aligns the content on the left edge of the box, under the caption, which starts there:
+
+```ts
+doc.signatureZone([{ label: 'The advisor', sublabel: 'Jane Smith' }], {
+  caption: 'Signed in London',
+  border: false,
+  padded: false,
+});
+```
+
 ## An item
 
 <!-- options: SignatureItem -->
 
-| Option         | Type     | Default                           | Description                                                                                                                                        |
-| -------------- | -------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`        | `string` | required                          | Line at the top of the box, in italics, e.g. `'Client'`; wrapped to the box.                                                                       |
-| `sublabel`     | `string` |                                   | Detail under the label (signer name and role), wrapped to the box and muted.                                                                       |
-| `image`        | `string` |                                   | Signature image: a name given to `registerImage`, or image data. Drawn as large as it fits under the text of the box, its ratio kept, on the left. |
-| `imageOffsetX` | `number` | 4                                 | Distance (mm) from the box left edge to the image; a negative value moves it left.                                                                 |
-| `imageOffsetY` | `number` | just under the label and sublabel | Distance (mm) from the box top to the image; a negative value moves it up.                                                                         |
-| `anchorKey`    | `string` |                                   | Marks the box as a signature spot of an e-signature flow: `renderAnchor` is called on it with this key.                                            |
+| Option         | Type     | Default                               | Description                                                                                                                                        |
+| -------------- | -------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`        | `string` | required                              | Line at the top of the box, in italics, e.g. `'Client'`; wrapped to the box.                                                                       |
+| `sublabel`     | `string` |                                       | Detail under the label (signer name and role), wrapped to the box and muted.                                                                       |
+| `image`        | `string` |                                       | Signature image: a name given to `registerImage`, or image data. Drawn as large as it fits under the text of the box, its ratio kept, on the left. |
+| `imageOffsetX` | `number` | 4, or 0 when the zone is not `padded` | Distance (mm) from the box left edge to the image; a negative value moves it left.                                                                 |
+| `imageOffsetY` | `number` | just under the label and sublabel     | Distance (mm) from the box top to the image; a negative value moves it up.                                                                         |
+| `anchorKey`    | `string` |                                       | Marks the box as a signature spot of an e-signature flow: `renderAnchor` is called on it with this key.                                            |
 
 <!-- /options -->
 
@@ -127,14 +137,15 @@ doc.signatureZone([{ label: 'The advisor', sublabel: 'Jane Smith' }], { caption:
 
 <!-- options: SignatureZoneOptions -->
 
-| Option         | Type                                                                        | Default               | Description                                                                                                                                                                                                                                                                          |
-| -------------- | --------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `height`       | `number`                                                                    | 30                    | Height (mm) of every box; grows to hold the label, sublabel and image.                                                                                                                                                                                                               |
-| `gap`          | `number`                                                                    | `SPACING.xlarge`      | Space (mm) between the two boxes: 0 or more.                                                                                                                                                                                                                                         |
-| `caption`      | `string`                                                                    |                       | Line above the boxes, in italics, e.g. the place and date of signature. Not drawn without a box.                                                                                                                                                                                     |
-| `spaceAfter`   | `number`                                                                    | `theme.spacing.block` | Space (mm) under the boxes.                                                                                                                                                                                                                                                          |
-| `border`       | `boolean`                                                                   | `true`                | Whether each box is framed. `false` draws no outline: the label, sublabel, image and anchor keep their place in the box, and the box height and the bounds given to `renderAnchor` do not change.                                                                                    |
-| `renderAnchor` | `(ctx: DrawingContext, box: SignatureBoxBounds, anchorKey: string) => void` |                       | Called on every box that declares an `anchorKey` and has no `image`, after the box is drawn: place an e-signature anchor there. A box that already carries a signature image gets no anchor. `ctx.pageReference()` gives the page the box ends up on once the document is finalized. |
+| Option         | Type                                                                        | Default               | Description                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `height`       | `number`                                                                    | 30                    | Height (mm) of every box; grows to hold the label, sublabel and image.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `gap`          | `number`                                                                    | `SPACING.xlarge`      | Space (mm) between the two boxes: 0 or more.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `caption`      | `string`                                                                    |                       | Line above the boxes, in italics, e.g. the place and date of signature. Not drawn without a box.                                                                                                                                                                                                                                                                                                                                                          |
+| `spaceAfter`   | `number`                                                                    | `theme.spacing.block` | Space (mm) under the boxes.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `border`       | `boolean`                                                                   | `true`                | Whether each box is framed. `false` draws no outline: the label, sublabel, image and anchor keep their place in the box, and the box height and the bounds given to `renderAnchor` do not change.                                                                                                                                                                                                                                                         |
+| `padded`       | `boolean`                                                                   | `true`                | Whether the content of each box is set in from its left and right edges (4 mm). `false` aligns the label, sublabel and image on the left edge of the box, and so on the `caption`, which starts there: use it with `border: false`, where the inset leaves the box looking shifted right. The text wraps to the full width of the box. The top and bottom padding, the box height for a given text, and the bounds given to `renderAnchor` do not change. |
+| `renderAnchor` | `(ctx: DrawingContext, box: SignatureBoxBounds, anchorKey: string) => void` |                       | Called on every box that declares an `anchorKey` and has no `image`, after the box is drawn: place an e-signature anchor there. A box that already carries a signature image gets no anchor. `ctx.pageReference()` gives the page the box ends up on once the document is finalized.                                                                                                                                                                      |
 
 <!-- /options -->
 
@@ -160,6 +171,9 @@ doc.signatureZone([{ label: 'The advisor', sublabel: 'Jane Smith' }], { caption:
   label and a sublabel longer than their box wrap to it, and the box grows to hold them.
 - **Border**: every box is framed; `border: false` draws no outline, and nothing else moves (the box height and the
   bounds given to `renderAnchor` stay the same).
+- **Padding**: the label, sublabel and image are set in 4 mm from the left edge of the box; `padded: false` puts them
+  on the edge, in line with the caption, and the text wraps to the full width of the box. The box height for a given
+  text, the bounds given to `renderAnchor` and the vertical padding stay the same.
 - **Image**: drawn as large as it fits under the label and the sublabel, its ratio kept, on the left of the box; the box
   grows to hold it when `height` is too small. `imageOffsetX` and `imageOffsetY` move it.
 - **Warns** when an `image` is neither a registered name nor readable image data: the box is drawn without it.

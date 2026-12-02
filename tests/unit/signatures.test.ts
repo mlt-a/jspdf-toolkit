@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BOX, SIGNATURE } from '../../src/core/constants';
+import { BOX, SIGNATURE, SPACING } from '../../src/core/constants';
 import type { PDFDocument } from '../../src/core/document';
 import { InvalidOptionError } from '../../src/core/errors';
 import type { PageReference } from '../../src/core/page-references';
 import { computeSignatureZoneHeight, drawSignatureZone } from '../../src/drawing/signatures';
-import type { SignatureBoxBounds } from '../../src/drawing/signatures';
+import type { SignatureBoxBounds, SignatureItem } from '../../src/drawing/signatures';
 import { measureTextLevel } from '../../src/drawing/text';
 import { PNG, TALL_PNG, WIDE_PNG, leaveRoom, makeDoc, recordTexts, strokedShapes } from './helpers';
 
@@ -226,6 +226,93 @@ describe('signature zone border', () => {
   it('does not change the height computed', () => {
     const doc = makeDoc();
     expect(computeSignatureZoneHeight(doc, boxes, { border: false })).toBe(computeSignatureZoneHeight(doc, boxes));
+  });
+});
+
+/** Zone drawn with `padded`: the frame, the texts and the image as jsPDF saw them. */
+function drawPadded(
+  padded: boolean | undefined,
+  box: SignatureItem = { label: 'Advisor', sublabel: 'Jane Smith', image: PNG },
+) {
+  const doc = makeDoc();
+  const drawn = recordTexts(doc);
+  const addImage = vi.spyOn(doc.doc, 'addImage');
+  const rect = vi.spyOn(doc.doc, 'rect');
+  const renderAnchor = vi.fn();
+  drawSignatureZone(doc, [box, { label: 'Client', anchorKey: 'client' }], {
+    caption: 'Signed in London',
+    border: false,
+    padded,
+    renderAnchor,
+  });
+  const frame = { x: doc.margins.left, width: (doc.measure - SPACING.xlarge) / 2 };
+  return { doc, drawn, image: addImage.mock.calls[0] as unknown as number[], renderAnchor, frame, rect };
+}
+
+describe('signature zone padded', () => {
+  const LABEL = 'The legal representative of the supplier company, duly empowered to sign';
+
+  it('sets the content in by the box padding by default and with true', () => {
+    const byDefault = drawPadded(undefined);
+    const padded = drawPadded(true);
+    for (const run of [byDefault, padded]) {
+      expect(run.drawn.find((call) => call.lines[0] === 'Advisor')!.x).toBeCloseTo(run.frame.x + BOX.padding, 6);
+      expect(run.drawn.find((call) => call.lines[0] === 'Jane Smith')!.x).toBeCloseTo(run.frame.x + BOX.padding, 6);
+      expect(run.image[1]).toBeCloseTo(run.frame.x + BOX.padding, 6);
+    }
+    expect(padded.drawn).toEqual(byDefault.drawn);
+    expect(padded.image).toEqual(byDefault.image);
+  });
+
+  it('starts the label, sublabel and image on the left edge of the box, under the caption, with false', () => {
+    const { drawn, image, frame } = drawPadded(false);
+    const caption = drawn.find((call) => call.lines[0] === 'Signed in London')!;
+    expect(caption.x).toBeCloseTo(frame.x, 6);
+    expect(drawn.find((call) => call.lines[0] === 'Advisor')!.x).toBeCloseTo(caption.x, 6);
+    expect(drawn.find((call) => call.lines[0] === 'Jane Smith')!.x).toBeCloseTo(caption.x, 6);
+    expect(image[1]).toBeCloseTo(caption.x, 6);
+  });
+
+  it('keeps an explicit imageOffsetX, and the second box on its own left edge', () => {
+    const { drawn, image, frame } = drawPadded(false, { label: 'Advisor', image: PNG, imageOffsetX: 6 });
+    expect(image[1]).toBeCloseTo(frame.x + 6, 6);
+    expect(drawn.find((call) => call.lines[0] === 'Client')!.x).toBeCloseTo(frame.x + frame.width + SPACING.xlarge, 6);
+  });
+
+  it('wraps to the full width of the box, and measures the zone with the same width', () => {
+    const box = { label: LABEL, sublabel: 'John Doe', image: PNG };
+    const padded = drawPadded(true, box);
+    const bare = drawPadded(false, box);
+    const lines = (run: typeof bare) => run.drawn.find((call) => call.lines.join(' ') === LABEL)!;
+    for (const width of lines(padded).widths)
+      expect(width).toBeLessThanOrEqual(padded.frame.width - 2 * BOX.padding + 1e-6);
+    expect(Math.max(...lines(bare).widths)).toBeGreaterThan(padded.frame.width - 2 * BOX.padding);
+    expect(Math.max(...lines(bare).widths)).toBeLessThanOrEqual(bare.frame.width + 1e-6);
+
+    for (const flag of [true, false]) {
+      const options = { caption: 'Signed in London', padded: flag, spaceAfter: 0 };
+      const doc = makeDoc();
+      const measured = computeSignatureZoneHeight(doc, [box, { label: 'Client' }], options);
+      const start = doc.getYPos();
+      drawSignatureZone(doc, [box, { label: 'Client' }], options);
+      expect(doc.getYPos() - start).toBeCloseTo(measured, 6);
+    }
+  });
+
+  it('shrinks the zone when the wider text takes fewer lines', () => {
+    const doc = makeDoc();
+    const boxes = [{ label: LABEL }];
+    expect(computeSignatureZoneHeight(doc, boxes, { padded: false, height: 1 })).toBeLessThan(
+      computeSignatureZoneHeight(doc, boxes, { height: 1 }),
+    );
+  });
+
+  it('keeps the height, the anchor bounds and the frame of the box without changing the default', () => {
+    const doc = makeDoc();
+    const boxes = [{ label: 'Advisor', sublabel: 'Jane Smith', image: PNG }, { label: 'Client' }];
+    expect(computeSignatureZoneHeight(doc, boxes, { padded: false })).toBe(computeSignatureZoneHeight(doc, boxes));
+    expect(drawPadded(false).renderAnchor.mock.calls[0][1]).toEqual(drawPadded(true).renderAnchor.mock.calls[0][1]);
+    expect(drawPadded(false).doc.getYPos()).toBe(drawPadded(undefined).doc.getYPos());
   });
 });
 

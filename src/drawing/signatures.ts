@@ -28,7 +28,10 @@ export interface SignatureItem {
    * box, its ratio kept, on the left.
    */
   image?: string;
-  /** Distance (mm) from the box left edge to the image; a negative value moves it left. Default: 4. */
+  /**
+   * Distance (mm) from the box left edge to the image; a negative value moves it left. Default: 4, or 0 when the zone
+   * is not `padded`.
+   */
   imageOffsetX?: number;
   /**
    * Distance (mm) from the box top to the image; a negative value moves it up. Default: just under the label and
@@ -67,6 +70,14 @@ export interface SignatureZoneOptions {
    */
   border?: boolean;
   /**
+   * Whether the content of each box is set in from its left and right edges (4 mm). `false` aligns the label,
+   * sublabel and image on the left edge of the box, and so on the `caption`, which starts there: use it with
+   * `border: false`, where the inset leaves the box looking shifted right. The text wraps to the full width of the
+   * box. The top and bottom padding, the box height for a given text, and the bounds given to `renderAnchor` do not
+   * change. Default: `true`.
+   */
+  padded?: boolean;
+  /**
    * Called on every box that declares an `anchorKey` and has no `image`, after the box is drawn: place an e-signature
    * anchor there. A box that already carries a signature image gets no anchor. `ctx.pageReference()` gives the page the
    * box ends up on once the document is finalized.
@@ -78,6 +89,9 @@ interface SignatureZoneLayout {
   boxes: SignatureItem[];
   gap: number;
   boxWidth: number;
+  /** Distance from the box left edge to its text and image: `BOX.padding`, or 0 when not `padded`. */
+  insetX: number;
+  /** Width the text and the image have in a box. */
   innerWidth: number;
   labelLines: string[][];
   sublabelLines: string[][];
@@ -98,14 +112,17 @@ interface SignatureZoneFrame {
   height: number;
   spaceAfter: number;
   border: boolean;
+  padded: boolean;
 }
 
 function signatureZoneFrame(ctx: DrawingContext, options: SignatureZoneOptions): SignatureZoneFrame {
   optionalText('signatureZone caption', options.caption);
   optionalFunction('signatureZone renderAnchor', options.renderAnchor);
   const border = optionalBoolean('signatureZone border', options.border) ?? true;
+  const padded = optionalBoolean('signatureZone padded', options.padded) ?? true;
   return {
     border,
+    padded,
     gap: columnGap('signatureZone', options.gap),
     height: optionalNumber('signatureZone height (mm)', options.height, POSITIVE) ?? SIGNATURE.defaultHeight,
     spaceAfter: ctx.resolveSpaceAfter(options.spaceAfter),
@@ -127,7 +144,7 @@ function layoutSignatureZone(
   ctx: DrawingContext,
   signatureBoxes: SignatureItem[],
   options: SignatureZoneOptions,
-  { gap, height }: SignatureZoneFrame,
+  { gap, height, padded }: SignatureZoneFrame,
 ): SignatureZoneLayout {
   const { measure } = ctx;
   const note = measureTextLevel(ctx, 'italic');
@@ -139,7 +156,8 @@ function layoutSignatureZone(
 
   const boxWidth = boxes.length === 1 ? measure / 2 : (measure - gap) / 2;
   // Also rejects a `gap` or a `measure` that leaves the boxes no width.
-  const innerWidth = remainingTextWidth('a signatureZone box', boxWidth, BOX.padding * 2);
+  const insetX = padded ? BOX.padding : 0;
+  const innerWidth = remainingTextWidth('a signatureZone box', boxWidth, insetX * 2);
   for (const box of boxes) {
     // Signed: a negative offset moves the image left or up.
     optionalNumber('signatureZone imageOffsetX (mm)', box.imageOffsetX);
@@ -165,7 +183,18 @@ function layoutSignatureZone(
   });
 
   const captionHeight = options.caption ? note.lineHeight + SIGNATURE.captionGap : 0;
-  return { boxes, gap, boxWidth, innerWidth, labelLines, sublabelLines, textBlockHeights, boxHeight, captionHeight };
+  return {
+    boxes,
+    gap,
+    boxWidth,
+    insetX,
+    innerWidth,
+    labelLines,
+    sublabelLines,
+    textBlockHeights,
+    boxHeight,
+    captionHeight,
+  };
 }
 
 /**
@@ -208,7 +237,17 @@ export function drawSignatureZone(
     const note = measureTextLevel(ctx, 'italic');
 
     const layout = layoutSignatureZone(ctx, signatureBoxes, options, frame);
-    const { boxes, gap, boxWidth, innerWidth, labelLines, sublabelLines, textBlockHeights, boxHeight: height } = layout;
+    const {
+      boxes,
+      gap,
+      boxWidth,
+      insetX,
+      innerWidth,
+      labelLines,
+      sublabelLines,
+      textBlockHeights,
+      boxHeight: height,
+    } = layout;
     const { spaceAfter, border } = frame;
 
     // Ensure enough space for entire signature zone
@@ -236,7 +275,7 @@ export function drawSignatureZone(
 
       let textY = boxY + BOX.padding + note.ascent;
       setTextStyle(ctx, 'italic');
-      drawText(ctx, labelLines[index], boxX + BOX.padding, textY);
+      drawText(ctx, labelLines[index], boxX + insetX, textY);
       textY += (labelLines[index].length - 1) * note.lineHeight;
 
       if (sublabelLines[index].length > 0) {
@@ -248,13 +287,13 @@ export function drawSignatureZone(
           });
           for (const line of sublabelLines[index]) {
             textY += note.lineHeight;
-            drawText(ctx, line, boxX + BOX.padding, textY);
+            drawText(ctx, line, boxX + insetX, textY);
           }
         });
       }
 
       if (signatureBox.image) {
-        const imageOffsetX = signatureBox.imageOffsetX ?? BOX.padding;
+        const imageOffsetX = signatureBox.imageOffsetX ?? insetX;
         const imageOffsetY = signatureBox.imageOffsetY ?? textBlockHeights[index] + SIGNATURE.imageGap;
         const imageHeight = height - imageOffsetY - BOX.padding;
 

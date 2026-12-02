@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `signatureZone(…, { padded: false })`: aligns the label, sublabel and image of each box on its left edge, where the
+  `caption` starts, instead of setting them in by 4 mm. Meant for `border: false`. The text wraps to the full width of
+  the box, `computeSignatureZoneHeight` measures the same width, and the box height and the bounds given to
+  `renderAnchor` do not change. `true` by default.
+
 ## [0.7.0] - 2026-11-23
 
 ### Added
