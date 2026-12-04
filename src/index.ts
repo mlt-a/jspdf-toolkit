@@ -80,6 +80,7 @@ export type {
   ArrowOptions,
   ArrowHead,
 } from './drawing/shapes';
+export type { PathCommand, LineJoin, SvgPathOptions } from './drawing/svg-path';
 export type { PanelOptions } from './drawing/panel';
 export type { DeclarationItem, DeclarationsBoxOptions } from './drawing/declarations';
 export type { AddressLine, AddressBlockOptions } from './drawing/address';
@@ -141,6 +142,7 @@ export { parseRichText, parseRichInline } from './text/markup';
 export { drawBox, computeInfoBoxHeight } from './drawing/boxes';
 export type { BoxStylePreset, BoxOptions } from './drawing/boxes';
 export { drawRect, drawCircle, drawLine, drawArrow } from './drawing/shapes';
+export { parseSvgPath, drawSvgPath } from './drawing/svg-path';
 export { drawHighlightedText, measureHighlightedText } from './drawing/highlights';
 export type { HighlightedTextOptions, HighlightMetrics } from './drawing/highlights';
 export { drawIconWithText } from './drawing/icons';

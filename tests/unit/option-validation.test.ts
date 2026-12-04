@@ -20,6 +20,7 @@ import { drawImage } from '../../src/drawing/image-helpers';
 import { computeRichBlocksHeight, computeRichTextHeight } from '../../src/drawing/rich';
 import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
 import { computeSignatureZoneHeight } from '../../src/drawing/signatures';
+import { drawSvgPath, parseSvgPath } from '../../src/drawing/svg-path';
 import { computeParagraphHeight, measureTextLevel, setTextStyle } from '../../src/drawing/text';
 import { fitWithEllipsis } from '../../src/drawing/text-lines';
 import { drawText, trackedTextWidth, wrapText } from '../../src/drawing/text-primitives';
@@ -578,6 +579,59 @@ const SHAPES: Case[] = [
   ...single('drawCircle options', (d) => drawCircle(d, null as never)),
   ...single('drawLine options', (d) => drawLine(d, null as never)),
   ...single('drawArrow options', (d) => drawArrow(d, null as never)),
+];
+
+// === SVG paths: path data, view box, outline ===
+
+const SVG = { x: 10, y: 10, size: 12, stroke: '#112233' } as const;
+const PATH = 'M4 4 L20 20';
+
+const SVG_PATHS: Case[] = [
+  ...option('drawSvgPath x', FINITE, (d, v) => drawSvgPath(d, PATH, { ...SVG, x: v })),
+  ...option('drawSvgPath y', FINITE, (d, v) => drawSvgPath(d, PATH, { ...SVG, y: v })),
+  ...option('drawSvgPath size', SIZE, (d, v) => drawSvgPath(d, PATH, { ...SVG, size: v })),
+  ...option('drawSvgPath lineWidth', SIZE, (d, v) => drawSvgPath(d, PATH, { ...SVG, lineWidth: v })),
+  ...option('drawSvgPath lineCap', ['dotted', 5, null], (d, v) =>
+    drawSvgPath(d, PATH, { ...SVG, lineCap: v as never }),
+  ),
+  ...option('drawSvgPath lineJoin', ['dotted', 5, null], (d, v) =>
+    drawSvgPath(d, PATH, { ...SVG, lineJoin: v as never }),
+  ),
+  ...option('drawSvgPath viewBox', [[], [0, 0, 24], [0, 0, 24, 24, 1], 'x', 5, null], (d, v) =>
+    drawSvgPath(d, PATH, { ...SVG, viewBox: v as never }),
+  ),
+  ...[0, 1, 2, 3].flatMap((index) =>
+    option(`drawSvgPath viewBox[${index}]`, index < 2 ? FINITE : SIZE, (d, v) => {
+      const viewBox = [0, 0, 24, 24];
+      viewBox[index] = v;
+      return drawSvgPath(d, PATH, { ...SVG, viewBox: viewBox as never });
+    }),
+  ),
+  ...option('drawSvgPath d', [5, null, {}, [], [5], ['M0 0', 'L'], 'L1 1', ''], (d, v) =>
+    drawSvgPath(d, v as never, SVG),
+  ),
+  ...single('drawSvgPath without fill nor stroke', (d) => drawSvgPath(d, PATH, { x: 10, y: 10, size: 12 })),
+  ...single('drawSvgPath options', (d) => drawSvgPath(d, PATH, null as never)),
+  ...option(
+    'parseSvgPath d',
+    [
+      5,
+      null,
+      {},
+      ['M0 0'],
+      '',
+      ' ',
+      'L1 1',
+      'Z',
+      'M1',
+      'M1 1 X',
+      'M1 1 Z 2',
+      'M1 1 L',
+      'M1 1 L1e999 1',
+      'M0 0 A1 1 0 2 0 1 1',
+    ],
+    (_d, v) => parseSvgPath(v as never),
+  ),
 ];
 
 // === Coordinate primitives: x, y, width, height ===
@@ -1771,6 +1825,7 @@ describe.each([
   ['columns', COLUMNS],
   ['coordinates', COORDINATES],
   ['shapes', SHAPES],
+  ['SVG paths', SVG_PATHS],
   ['logos and designed pages', LOGOS],
   ['structures: texts, rich blocks and lists', STRUCTURE_TEXTS],
   ['structures: fields, declarations, addresses, signatures, header columns', STRUCTURE_BLOCKS],
@@ -1827,6 +1882,8 @@ const COLOR_CALLS: [string, ColorCall][] = [
   ['drawCircle stroke', (d, color) => drawCircle(d, { cx: 30, cy: 30, radius: 5, stroke: color })],
   ['drawLine', (d, color) => drawLine(d, { x1: 10, y1: 10, x2: 50, y2: 20, color })],
   ['drawArrow', (d, color) => drawArrow(d, { x1: 10, y1: 10, x2: 50, y2: 20, color })],
+  ['drawSvgPath fill', (d, color) => drawSvgPath(d, 'M4 4 L20 4 L20 20 Z', { x: 10, y: 10, size: 12, fill: color })],
+  ['drawSvgPath stroke', (d, color) => drawSvgPath(d, 'M4 4 L20 20', { x: 10, y: 10, size: 12, stroke: color })],
   ['mixInk ink', (_d, color) => mixInk(color as never, '#FFFFFF', 0.5)],
   ['mixInk paper', (_d, color) => mixInk('#000000', color as never, 0.5)],
   ['closingNote', (d, color) => d.closingNote('Legal.', { color })],
