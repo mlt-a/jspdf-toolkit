@@ -131,6 +131,8 @@ Exported for custom code:
   palette token into one first.
 - **Boxes**: `drawBox(ctx, { x, y, width, height, boxStyle, radius? })`, `computeInfoBoxHeight`,
   `computeDeclarationsBoxHeight`, `computeSignatureZoneHeight`.
+- **Shapes** in free colors, placed by coordinates: `drawRect`, `drawCircle`, `drawLine` and `drawArrow` (see
+  [shapes](shapes.md)).
 - **Charts**: `computeDonutChartHeight`, `computeStackedBarHeight`, `computeColumnChartHeight`,
   `computeLineChartHeight`.
 - **Pills, icons and images**: `drawHighlightedText(ctx, text, { x, y, … })`, `measureHighlightedText`,

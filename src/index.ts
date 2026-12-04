@@ -71,6 +71,15 @@ export type { ListItem, ListOptions, IconListOptions } from './drawing/lists';
 export type { CheckboxVariant, CheckboxOptions, InlineQuestionOptions } from './drawing/checkboxes';
 export type { Field, FieldLayout, FieldsOptions } from './drawing/fields';
 export type { InfoBoxOptions, InfoBoxCommon, SurfaceInfoBoxOptions, CalloutInfoBoxOptions } from './drawing/boxes';
+export type {
+  RectOptions,
+  CornerRadii,
+  CircleOptions,
+  LineOptions,
+  LineCap,
+  ArrowOptions,
+  ArrowHead,
+} from './drawing/shapes';
 export type { PanelOptions } from './drawing/panel';
 export type { DeclarationItem, DeclarationsBoxOptions } from './drawing/declarations';
 export type { AddressLine, AddressBlockOptions } from './drawing/address';
@@ -131,6 +140,7 @@ export { computeRichTextHeight, computeRichBlocksHeight } from './drawing/rich';
 export { parseRichText, parseRichInline } from './text/markup';
 export { drawBox, computeInfoBoxHeight } from './drawing/boxes';
 export type { BoxStylePreset, BoxOptions } from './drawing/boxes';
+export { drawRect, drawCircle, drawLine, drawArrow } from './drawing/shapes';
 export { drawHighlightedText, measureHighlightedText } from './drawing/highlights';
 export type { HighlightedTextOptions, HighlightMetrics } from './drawing/highlights';
 export { drawIconWithText } from './drawing/icons';

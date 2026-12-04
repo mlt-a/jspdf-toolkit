@@ -153,6 +153,15 @@ export const HIGHLIGHT = {
   radius: RADIUS.small,
 } as const;
 
+// === Shapes ===
+
+export const ARROW = {
+  /** Length of an arrowhead, as a multiple of the line width. */
+  headLength: 6,
+  /** Width of an arrowhead across the line, as a multiple of the line width. */
+  headWidth: 5,
+} as const;
+
 // === Lists ===
 
 export const LIST = {
