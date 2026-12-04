@@ -70,7 +70,8 @@ export interface CircleOptions extends ShapePaint {
 /** How the end of an open line is cut: flat at the end point, rounded, or squared past it by half the line width. */
 export type LineCap = 'butt' | 'round' | 'square';
 
-const LINE_CAPS = ['butt', 'round', 'square'] as const satisfies readonly LineCap[];
+/** The caps a line takes, for the options that name one. */
+export const LINE_CAPS = ['butt', 'round', 'square'] as const satisfies readonly LineCap[];
 
 /** Options of `drawLine`: end points in mm. */
 export interface LineOptions {
@@ -128,19 +129,28 @@ interface Paint {
   lineWidth: number;
 }
 
-/** The colors and line width of a closed shape, checked: at least one of `fill` and `stroke` is set. */
-function resolvePaint(ctx: DrawingContext, what: string, options: ShapePaint): Paint {
-  const lineWidth = optionalNumber(`${what} lineWidth (mm)`, options.lineWidth, POSITIVE) ?? LINE_WIDTH.normal;
+/** The colors of a closed shape, resolved: at least one of `fill` and `stroke` is set, else an `InvalidOptionError`. */
+export function resolvePaintColors(
+  ctx: DrawingContext,
+  what: string,
+  options: Pick<ShapePaint, 'fill' | 'stroke'>,
+): Pick<Paint, 'fill' | 'stroke'> {
   const fill = options.fill === undefined ? undefined : resolveColor(ctx.theme, options.fill);
   const stroke = options.stroke === undefined ? undefined : resolveColor(ctx.theme, options.stroke);
   if (fill === undefined && stroke === undefined) {
     throw new InvalidOptionError(`Invalid ${what} fill and stroke: both left out — must set at least one`);
   }
-  return { fill, stroke, lineWidth };
+  return { fill, stroke };
+}
+
+/** The colors and line width of a closed shape, checked: at least one of `fill` and `stroke` is set. */
+function resolvePaint(ctx: DrawingContext, what: string, options: ShapePaint): Paint {
+  const lineWidth = optionalNumber(`${what} lineWidth (mm)`, options.lineWidth, POSITIVE) ?? LINE_WIDTH.normal;
+  return { ...resolvePaintColors(ctx, what, options), lineWidth };
 }
 
 /** Sets the colors `paint` asks for and returns the jsPDF paint style. The fill is set every time: text may have changed it. */
-function applyPaint(doc: jsPDF, { fill, stroke, lineWidth }: Paint): Mode {
+export function applyPaint(doc: jsPDF, { fill, stroke, lineWidth }: Paint): Mode {
   if (fill !== undefined) doc.setFillColor(fill);
   if (stroke !== undefined) {
     doc.setDrawColor(stroke);

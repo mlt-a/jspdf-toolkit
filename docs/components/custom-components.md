@@ -132,7 +132,7 @@ Exported for custom code:
 - **Boxes**: `drawBox(ctx, { x, y, width, height, boxStyle, radius? })`, `computeInfoBoxHeight`,
   `computeDeclarationsBoxHeight`, `computeSignatureZoneHeight`.
 - **Shapes** in free colors, placed by coordinates: `drawRect`, `drawCircle`, `drawLine` and `drawArrow` (see
-  [shapes](shapes.md)).
+  [shapes](shapes.md)), and `drawSvgPath` and `parseSvgPath` for SVG path data (see [vector paths](svg-path.md)).
 - **Charts**: `computeDonutChartHeight`, `computeStackedBarHeight`, `computeColumnChartHeight`,
   `computeLineChartHeight`.
 - **Pills, icons and images**: `drawHighlightedText(ctx, text, { x, y, … })`, `measureHighlightedText`,

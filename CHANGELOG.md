@@ -17,6 +17,14 @@ All notable changes to this project are documented here. The format follows
   - `drawArrow` ends in a filled triangular head (`head: { length, width }`), at both ends with `double`. The line stops
     at the base of the head, and a head longer than the line is shortened to fit.
   - New types `RectOptions`, `CornerRadii`, `CircleOptions`, `LineOptions`, `LineCap`, `ArrowOptions` and `ArrowHead`.
+- `drawSvgPath` and `parseSvgPath`: SVG path data, scaled into a square and painted in free colors.
+  - `parseSvgPath` reads `M L H V C S Q T A Z`, absolute and relative, as absolute `M`, `L`, `C` and `Z` commands
+    (`PathCommand`). An arc becomes cubic curves, one per quarter turn at most, as the SVG specification defines it:
+    radii enlarged when too small, a line for a radius of 0, nothing for equal end points.
+  - `drawSvgPath` takes one path or a list (the paths of an icon), a `viewBox` (default `[0, 0, 24, 24]`, centered in
+    the square), a `fill` and a `stroke`, a `lineWidth` in `viewBox` units, a `lineCap` and a `lineJoin`. Path data that
+    is malformed throws an `InvalidOptionError` before anything is drawn.
+  - New types `SvgPathOptions`, `PathCommand` and `LineJoin`.
 
 ## [0.8.0] - 2026-12-02
 
