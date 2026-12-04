@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `drawRect`, `drawCircle`, `drawLine` and `drawArrow`: shapes in free colors (`ColorInput`), placed by coordinates,
+  where `drawBox` takes one of six presets.
+  - `drawRect` takes a `radius` as a number or per corner (`{ tl, tr, br, bl }`, to round the ends of a segmented bar
+    only), a `fill` and a `stroke`; radii that do not fit are scaled down together, as in CSS. `drawCircle` takes a
+    `fill` and a `stroke`. A shape with neither throws an `InvalidOptionError`.
+  - `drawLine` takes a `cap` (`'butt'`, `'round'`, `'square'`) and a `dash`.
+  - `drawArrow` ends in a filled triangular head (`head: { length, width }`), at both ends with `double`. The line stops
+    at the base of the head, and a head longer than the line is shortened to fit.
+  - New types `RectOptions`, `CornerRadii`, `CircleOptions`, `LineOptions`, `LineCap`, `ArrowOptions` and `ArrowHead`.
+
 ## [0.8.0] - 2026-12-02
 
 ### Added

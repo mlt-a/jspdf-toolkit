@@ -4,6 +4,7 @@ import { drawBox, drawInfoBox } from '../../src/drawing/boxes';
 import { drawHighlightedText } from '../../src/drawing/highlights';
 import { drawIconWithText } from '../../src/drawing/icons';
 import { drawImage } from '../../src/drawing/image-helpers';
+import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
 import { drawText } from '../../src/drawing/text-primitives';
 import { parseRichText } from '../../src/text/markup';
 import { createTheme } from '../../src/theme/defaults';
@@ -258,6 +259,16 @@ export const DIRECT: PrimitiveCase[] = [
   primitive(drawBox, (fn, d) => fn(d, { x: 10, y: 10, width: 50, height: 10, boxStyle: 'tint' })),
   primitive(drawBox, (fn, d) => fn(d, { x: 10, y: 10, width: 50, height: 10, boxStyle: 'border' }), 'border'),
   primitive(drawInfoBox, (fn, d) => fn(d, 'Content', { title: 'Title' }), 'surface'),
+  primitive(drawRect, (fn, d) => fn(d, { x: 10, y: 10, width: 50, height: 10, radius: 2, fill: '#112233' })),
+  primitive(
+    drawRect,
+    (fn, d) =>
+      fn(d, { x: 10, y: 10, width: 50, height: 10, radius: { tl: 3, bl: 3 }, fill: '#112233', stroke: 'primary' }),
+    'per corner',
+  ),
+  primitive(drawCircle, (fn, d) => fn(d, { cx: 30, cy: 30, radius: 5, fill: '#112233', stroke: 'primary' })),
+  primitive(drawLine, (fn, d) => fn(d, { x1: 10, y1: 10, x2: 50, y2: 20, cap: 'round', dash: [1, 2] })),
+  primitive(drawArrow, (fn, d) => fn(d, { x1: 10, y1: 10, x2: 50, y2: 10, color: 'primary', double: true })),
   primitive(drawHighlightedText, (fn, d) => fn(d, 'Total', { x: 20, y: 40, strong: true })),
   primitive(drawIconWithText, (fn, d) =>
     fn(d, 'Text', { x: 20, y: 40, icon: 'img', level: 'small', color: 'primary' }),

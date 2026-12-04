@@ -16,6 +16,7 @@ children:
   - declarations-box.md
   - address-block.md
   - signature-zone.md
+  - shapes.md
   - table.md
   - donut-chart.md
   - stacked-bar.md
@@ -161,6 +162,12 @@ bold italic face: the examples avoid it, so they draw without a warning.
 | [declarationsBox](declarations-box.md) | A box of statements with highlighted words. |
 | [addressBlock](address-block.md)       | A boxed address.                            |
 | [signatureZone](signature-zone.md)     | One or two signature boxes.                 |
+
+## Shapes
+
+| Component           | Draws                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| [Shapes](shapes.md) | `drawRect`, `drawCircle`, `drawLine`, `drawArrow`: free colors, placed by coordinates. |
 
 ## Data
 

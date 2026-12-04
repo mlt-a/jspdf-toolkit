@@ -18,6 +18,7 @@ import { drawHighlightedText, measureHighlightedText } from '../../src/drawing/h
 import { drawIconWithText } from '../../src/drawing/icons';
 import { drawImage } from '../../src/drawing/image-helpers';
 import { computeRichBlocksHeight, computeRichTextHeight } from '../../src/drawing/rich';
+import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
 import { computeSignatureZoneHeight } from '../../src/drawing/signatures';
 import { computeParagraphHeight, measureTextLevel, setTextStyle } from '../../src/drawing/text';
 import { fitWithEllipsis } from '../../src/drawing/text-lines';
@@ -532,6 +533,51 @@ const COLUMNS: Case[] = [
   ...single('fieldRows whose second row is too wide', (d) =>
     d.fieldRows([[STACKED], Array.from({ length: 30 }, () => STACKED)]),
   ),
+];
+
+// === Shapes: free colors, corners, dashes, arrowheads ===
+
+const RECT = { x: 10, y: 10, width: 40, height: 20, fill: '#112233' } as const;
+const CIRCLE = { cx: 30, cy: 30, radius: 5, fill: '#112233' } as const;
+const LINE = { x1: 10, y1: 10, x2: 50, y2: 20 } as const;
+
+const SHAPES: Case[] = [
+  ...option('drawRect x', FINITE, (d, v) => drawRect(d, { ...RECT, x: v })),
+  ...option('drawRect y', FINITE, (d, v) => drawRect(d, { ...RECT, y: v })),
+  ...option('drawRect width', SIZE, (d, v) => drawRect(d, { ...RECT, width: v })),
+  ...option('drawRect height', SIZE, (d, v) => drawRect(d, { ...RECT, height: v })),
+  ...option('drawRect radius', [...GAP, [3], 'x'], (d, v) => drawRect(d, { ...RECT, radius: v as never })),
+  ...(['tl', 'tr', 'br', 'bl'] as const).flatMap((corner) =>
+    option(`drawRect radius ${corner}`, [...GAP, '4'], (d, v) =>
+      drawRect(d, { ...RECT, radius: { [corner]: v } as never }),
+    ),
+  ),
+  ...option('drawRect lineWidth', SIZE, (d, v) => drawRect(d, { ...RECT, stroke: '#000000', lineWidth: v })),
+  ...single('drawRect without fill nor stroke', (d) => drawRect(d, { x: 10, y: 10, width: 40, height: 20 })),
+  ...option('drawCircle cx', FINITE, (d, v) => drawCircle(d, { ...CIRCLE, cx: v })),
+  ...option('drawCircle cy', FINITE, (d, v) => drawCircle(d, { ...CIRCLE, cy: v })),
+  ...option('drawCircle radius', SIZE, (d, v) => drawCircle(d, { ...CIRCLE, radius: v })),
+  ...option('drawCircle lineWidth', SIZE, (d, v) => drawCircle(d, { ...CIRCLE, stroke: '#000000', lineWidth: v })),
+  ...single('drawCircle without fill nor stroke', (d) => drawCircle(d, { cx: 30, cy: 30, radius: 5 })),
+  ...(['x1', 'y1', 'x2', 'y2'] as const).flatMap((key) => [
+    ...option(`drawLine ${key}`, FINITE, (d, v) => drawLine(d, { ...LINE, [key]: v })),
+    ...option(`drawArrow ${key}`, FINITE, (d, v) => drawArrow(d, { ...LINE, [key]: v })),
+  ]),
+  ...option('drawLine lineWidth', SIZE, (d, v) => drawLine(d, { ...LINE, lineWidth: v })),
+  ...option('drawLine cap', ['dotted', 5, null], (d, v) => drawLine(d, { ...LINE, cap: v as never })),
+  ...option('drawLine dash', [[], [0, 0], [-1, 2], [Number.NaN], ['1'], 'x', null, 5], (d, v) =>
+    drawLine(d, { ...LINE, dash: v as never }),
+  ),
+  ...option('drawArrow lineWidth', SIZE, (d, v) => drawArrow(d, { ...LINE, lineWidth: v })),
+  ...option('drawArrow head', [null, 5, 'x', ['a']], (d, v) => drawArrow(d, { ...LINE, head: v as never })),
+  ...option('drawArrow head length', SIZE, (d, v) => drawArrow(d, { ...LINE, head: { length: v } })),
+  ...option('drawArrow head width', SIZE, (d, v) => drawArrow(d, { ...LINE, head: { width: v } })),
+  ...option('drawArrow double', [1, 'yes', null], (d, v) => drawArrow(d, { ...LINE, double: v as never })),
+  ...single('drawArrow between two equal points', (d) => drawArrow(d, { x1: 10, y1: 10, x2: 10, y2: 10 })),
+  ...single('drawRect options', (d) => drawRect(d, null as never)),
+  ...single('drawCircle options', (d) => drawCircle(d, null as never)),
+  ...single('drawLine options', (d) => drawLine(d, null as never)),
+  ...single('drawArrow options', (d) => drawArrow(d, null as never)),
 ];
 
 // === Coordinate primitives: x, y, width, height ===
@@ -1724,6 +1770,7 @@ describe.each([
   ['boxes', BOXES],
   ['columns', COLUMNS],
   ['coordinates', COORDINATES],
+  ['shapes', SHAPES],
   ['logos and designed pages', LOGOS],
   ['structures: texts, rich blocks and lists', STRUCTURE_TEXTS],
   ['structures: fields, declarations, addresses, signatures, header columns', STRUCTURE_BLOCKS],
@@ -1774,6 +1821,12 @@ const COLOR_CALLS: [string, ColorCall][] = [
   ['inlineQuestion', (d, color) => d.inlineQuestion('Agreed?', { color, answer: 'Yes' })],
   ['drawIconWithText', (d, color) => drawIconWithText(d, 'Phone', { x: 10, y: 10, icon: 'img', color })],
   ['separator', (d, color) => d.separator({ color })],
+  ['drawRect fill', (d, color) => drawRect(d, { x: 10, y: 10, width: 40, height: 20, fill: color })],
+  ['drawRect stroke', (d, color) => drawRect(d, { x: 10, y: 10, width: 40, height: 20, stroke: color })],
+  ['drawCircle fill', (d, color) => drawCircle(d, { cx: 30, cy: 30, radius: 5, fill: color })],
+  ['drawCircle stroke', (d, color) => drawCircle(d, { cx: 30, cy: 30, radius: 5, stroke: color })],
+  ['drawLine', (d, color) => drawLine(d, { x1: 10, y1: 10, x2: 50, y2: 20, color })],
+  ['drawArrow', (d, color) => drawArrow(d, { x1: 10, y1: 10, x2: 50, y2: 20, color })],
   ['mixInk ink', (_d, color) => mixInk(color as never, '#FFFFFF', 0.5)],
   ['mixInk paper', (_d, color) => mixInk('#000000', color as never, 0.5)],
   ['closingNote', (d, color) => d.closingNote('Legal.', { color })],
