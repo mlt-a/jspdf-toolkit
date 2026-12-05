@@ -1,6 +1,6 @@
 import { LINE_WIDTH, SEPARATOR } from '../core/constants';
 import type { DrawingContext } from '../core/context';
-import { POSITIVE, optionalNumber } from '../core/errors';
+import { optionalLineWidth, optionalNumber } from '../core/errors';
 import { resolveOptionalColor } from '../theme/colors';
 import type { ColorInput } from '../theme/types';
 import { withDrawingState } from './drawing-state';
@@ -27,7 +27,7 @@ export function drawSeparator(ctx: DrawingContext, options?: SeparatorOptions): 
     const margin = ctx.margins.left;
 
     const color = resolveOptionalColor(theme, options?.color, 'border');
-    const lineWidth = optionalNumber('separator lineWidth (mm)', options?.lineWidth, POSITIVE) ?? LINE_WIDTH.normal;
+    const lineWidth = optionalLineWidth('separator lineWidth (mm)', options?.lineWidth, LINE_WIDTH.normal);
     const spaceBefore = optionalNumber('spaceBefore (mm)', options?.spaceBefore) ?? SEPARATOR.spaceBefore;
     const spaceAfter = ctx.resolveSpaceAfter(options?.spaceAfter, SEPARATOR.spaceAfter);
 

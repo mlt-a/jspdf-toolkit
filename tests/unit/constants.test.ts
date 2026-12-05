@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import {
+  ARROW,
   BADGE,
   BOX,
   CHART,
@@ -9,6 +10,7 @@ import {
   FONT_ROLES,
   LOGO,
   HEADING_LEVELS,
+  LINE_WIDTH,
   TEXT_LEVELS,
   capitalMiddle,
   centerOnCapitals,
@@ -77,6 +79,9 @@ describe('the defaults the public JSDoc writes', () => {
     ['the back cover inset: logo, contact, legal text', COVER.backInset, 20],
     ['PanelOptions.padding', BOX.padding, 4],
     ['PanelOptions.radius', BOX.radius, 1],
+    ['RectOptions.lineWidth, LineOptions.lineWidth, ArrowOptions.lineWidth', LINE_WIDTH.normal, 0.3],
+    ['ArrowHead.length, in line widths', ARROW.headLength, 6],
+    ['ArrowHead.width, in line widths', ARROW.headWidth, 5],
   ])('%s', (_where, constant, written) => {
     expect(constant).toBe(written);
   });

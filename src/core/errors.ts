@@ -98,6 +98,25 @@ function describeBounds({ min, exclusiveMin, max, exclusiveMax, integer, or }: N
   return `${kind}${limits.length > 0 ? `, ${limits.join(' and ')}` : ''}${or === undefined ? '' : ` or ${or}`}`;
 }
 
+/** `checkedNumber` for a line width (mm): above 0, `fallback` when left out. */
+export function optionalLineWidth(what: Name, value: unknown, fallback: number): number {
+  return optionalNumber(what, value, POSITIVE) ?? fallback;
+}
+
+/**
+ * `dash` when it is a list of lengths, 0 or more, one at least above 0: the dash and gap lengths (mm) of a stroke.
+ * `pair` asks for exactly two lengths, one dash and one gap. Else an `InvalidOptionError`.
+ */
+export function checkedDash(what: string, dash: readonly number[], { pair = false } = {}): readonly number[] {
+  checkedArray(what, dash);
+  for (const length of dash) checkedNumber(`${what} length`, length, { min: 0 });
+  const rule = pair ? 'be two lengths, not both 0' : 'hold a length above 0';
+  if ((pair && dash.length !== 2) || dash.every((length) => length === 0)) {
+    throw new InvalidOptionError(`Invalid ${what}: [${dash.join(', ')}] — must ${rule}`);
+  }
+  return dash;
+}
+
 /** Position and size (mm) of what a primitive draws. */
 export interface Geometry {
   x?: number;

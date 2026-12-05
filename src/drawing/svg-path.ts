@@ -10,9 +10,8 @@ import {
   optionalNumber,
 } from '../core/errors';
 import type { ColorInput } from '../theme/types';
-import { withDrawingState } from './drawing-state';
-import type { LineCap } from './shapes';
-import { LINE_CAPS, applyPaint, resolvePaintColors } from './shapes';
+import { LINE_CAPS, type LineCap, withDrawingState } from './drawing-state';
+import { applyPaint, resolvePaintColors } from './shapes';
 
 /**
  * One step of a path, in absolute coordinates. `parseSvgPath` reduces every SVG command to these four: `H` and `V`
