@@ -239,16 +239,16 @@ describe('parseSvgPath', () => {
   });
 });
 
-describe('drawSvgPath', () => {
-  const marksOf = (doc: ReturnType<typeof makeDoc>) => {
-    const { marks } = scanPage(doc, 1);
-    return {
-      fills: marks.filter((mark) => mark.kind === 'fill'),
-      strokes: marks.filter((mark) => mark.kind === 'stroke'),
-    };
+const marksOf = (doc: ReturnType<typeof makeDoc>) => {
+  const { marks } = scanPage(doc, 1);
+  return {
+    fills: marks.filter((mark) => mark.kind === 'fill'),
+    strokes: marks.filter((mark) => mark.kind === 'stroke'),
   };
-  const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 2);
+};
+const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 2);
 
+describe('drawSvgPath', () => {
   it('strokes a path scaled from its viewBox to the square, and returns the Y under the square', () => {
     const doc = makeDoc();
     // Scale 1: a 24 mm square for the 24 units.

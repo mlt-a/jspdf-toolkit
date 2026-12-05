@@ -66,6 +66,7 @@
     "example:contract": "tsx src/examples/run-examples.ts contract",
     "example:letter": "tsx src/examples/run-examples.ts letter",
     "example:certificate": "tsx src/examples/run-examples.ts certificate",
+    "example:slide-deck": "tsx src/examples/run-examples.ts slide-deck",
     "example:all": "tsx src/examples/run-examples.ts",
     "docs:api": "typedoc",
     "docs:previews": "node scripts/render-previews.mjs",

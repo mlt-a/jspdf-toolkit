@@ -1344,6 +1344,7 @@ pnpm example:registration-form  # conference registration form with fields, chec
 pnpm example:contract            # service agreement with numbered clauses, a table and signatures
 pnpm example:letter              # business letter with a quote and a signature
 pnpm example:certificate         # landscape certificate of completion with a transcript
+pnpm example:slide-deck           # two 960 x 540 pt slides placed by coordinates with shapes, SVG icons and text boxes
 ```
 
 ## Contributing and changelog
