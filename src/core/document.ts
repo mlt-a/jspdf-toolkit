@@ -53,7 +53,7 @@ import { THIN_SPACE, normalizeText } from '../drawing/text-lines';
 import { watermarkDrawer } from '../drawing/watermark';
 import type { WatermarkOptions } from '../drawing/watermark';
 import { checkFontFallbacks, checkFontSources, registerFonts } from '../fonts/register';
-import { expectedFaces } from '../fonts/resolve';
+import { expectedFaces, fontFamilies, hasFamily } from '../fonts/resolve';
 import type { ExpectedFaces } from '../fonts/resolve';
 import type { FontFallbacks, FontSource } from '../fonts/types';
 import { drawClosingNote } from '../page/closing-note';
@@ -297,15 +297,11 @@ function resolveTheme(theme: Theme, fonts: FontSource[]): ResolvedTheme {
 // The theme only names families; a typo or a missing `fonts` option would otherwise
 // surface as an obscure jsPDF error on the first text call. Returns a warning message, if any.
 function checkThemeFonts(doc: jsPDF, typography: ResolvedTypography, fonts: FontSource[]): string | undefined {
-  const available = Object.keys(doc.getFontList());
-  // jsPDF lowercases built-in family names on lookup but matches registered ones exactly.
-  const isAvailable = (family: string) => available.includes(family) || available.includes(family.toLowerCase());
-
   const themeFamilies = [typography.fontFamily, typography.titleFontFamily, typography.labelFontFamily];
   for (const family of themeFamilies) {
-    if (!isAvailable(family)) {
+    if (!hasFamily(doc, family)) {
       throw new InvalidOptionError(
-        `Font family "${family}" is not available. Available families: ${available.join(', ')}. ` +
+        `Font family "${family}" is not available. Available families: ${fontFamilies(doc).join(', ')}. ` +
           `Register it with the \`fonts\` document option (see \`loadFontFromPath\` in the \`/node\` entry point, or \`loadFontFromBase64\` and \`loadFontFromBinary\`)`,
       );
     }

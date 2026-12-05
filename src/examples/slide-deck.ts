@@ -1,5 +1,6 @@
 import {
   PDFDocument,
+  PT_TO_MM,
   createTheme,
   drawArrow,
   drawCircle,
@@ -12,7 +13,8 @@ import type { ColorInput, TextBoxOptions } from '../index';
 import { exampleFonts, withInter } from './fonts';
 
 // Every position below is in points on a 960 x 540 pt slide; `mm` converts it for the toolkit.
-const mm = (points: number) => (points * 25.4) / 72;
+const mm = (points: number) => points * PT_TO_MM;
+const pt = (millimeters: number) => millimeters / PT_TO_MM;
 
 const PAPER = '#F6F4EF';
 const INK = '#1D1C1A';
@@ -23,9 +25,6 @@ const PRIMARY_TINT = '#E5E5E4'; // the primary at 8 % over the paper
 const ON_PRIMARY = '#CED4DC'; // white at 78 % over the primary
 const GOLD = '#D49A2A';
 const WHITE = '#FFFFFF';
-
-// Inter's own metrics, so a line sits in its line height where a browser would put it.
-const INTER = { ascent: 0.969, descent: 0.242 };
 
 // Lucide icons (ISC license, https://lucide.dev), on a 24 unit grid, drawn with a 1.5 unit round stroke.
 const ICONS = {
@@ -49,7 +48,6 @@ interface Text extends Pick<TextBoxOptions, 'align' | 'charSpace' | 'markup' | '
 
 function textOptions({ x, y, width, bold, ...rest }: Text) {
   return {
-    ...INTER,
     ...rest,
     x: mm(x),
     y: mm(y),
@@ -60,12 +58,12 @@ function textOptions({ x, y, width, bold, ...rest }: Text) {
 
 /** Draws `text` and returns the height (pt) it takes. */
 function drawText(doc: PDFDocument, text: string, options: Text): number {
-  return (drawTextBox(doc, text, textOptions(options)).height * 72) / 25.4;
+  return pt(drawTextBox(doc, text, textOptions(options)).height);
 }
 
 /** The height (pt) `text` takes, to center or stack blocks. */
 function textHeight(doc: PDFDocument, text: string, options: Text): number {
-  return (measureTextBox(doc, text, textOptions(options)).height * 72) / 25.4;
+  return pt(measureTextBox(doc, text, textOptions(options)).height);
 }
 
 /** A disk with an icon in it. */
@@ -145,20 +143,24 @@ function drawCover(doc: PDFDocument) {
   const title = { x: 416, width: 480, size: 48, lineHeight: 1.08, bold: true, color: INK } as const;
   const label = { x: 416, width: 480, size: 12, bold: true, charSpace: 2, color: INK_MUTED } as const;
   const person = { x: 416, width: 480, size: 20, lineHeight: 1.4, color: INK } as const;
-  const titleText = 'Quarterly\nbusiness review';
-  const titleHeight = textHeight(doc, titleText, { ...title, y: 0 });
-  const labelHeight = textHeight(doc, 'PREPARED FOR', { ...label, y: 0 });
-  const personHeight = textHeight(doc, 'The board of directors', { ...person, y: 0 });
-  const total = titleHeight + 14 + 2 + 24 + labelHeight + 8 + personHeight + 24 + labelHeight + 8 + personHeight;
+  // The gold rule sits 14 pt under the title and is 2 pt tall: the title leaves 14 + 2 + 24 pt.
+  const blocks = [
+    { text: 'Quarterly\nbusiness review', style: title, gapAfter: 14 + 2 + 24 },
+    { text: 'PREPARED FOR', style: label, gapAfter: 8 },
+    { text: 'The board of directors', style: person, gapAfter: 24 },
+    { text: 'ISSUED ON', style: label, gapAfter: 8 },
+    { text: 'December 4, 2026', style: person, gapAfter: 0 },
+  ];
+  const total = blocks.reduce(
+    (sum, { text, style, gapAfter }) => sum + textHeight(doc, text, { ...style, y: 0 }) + gapAfter,
+    0,
+  );
   let y = (540 - total) / 2;
-
-  y += drawText(doc, titleText, { ...title, y });
-  drawRect(doc, { x: mm(416), y: mm(y + 14), width: mm(48), height: mm(2), fill: GOLD });
-  y += 14 + 2 + 24;
-  y += drawText(doc, 'PREPARED FOR', { ...label, y }) + 8;
-  y += drawText(doc, 'The board of directors', { ...person, y }) + 24;
-  y += drawText(doc, 'ISSUED ON', { ...label, y }) + 8;
-  drawText(doc, 'December 4, 2026', { ...person, y });
+  blocks.forEach(({ text, style, gapAfter }, index) => {
+    const height = drawText(doc, text, { ...style, y });
+    if (index === 0) drawRect(doc, { x: mm(416), y: mm(y + height + 14), width: mm(48), height: mm(2), fill: GOLD });
+    y += height + gapAfter;
+  });
 }
 
 function drawSteps(doc: PDFDocument) {
@@ -265,9 +267,8 @@ function drawSteps(doc: PDFDocument) {
   } as const;
   const text = 'A good review is *short*. It says what changed, why it matters and **what to do next**.';
   const quoteTop = 396;
-  const quoteHeight = textHeight(doc, text, { ...quote, y: quoteTop });
+  const quoteHeight = drawText(doc, text, { ...quote, y: quoteTop });
   drawRect(doc, { x: mm(64), y: mm(quoteTop), width: mm(4), height: mm(quoteHeight), fill: GOLD });
-  drawText(doc, text, { ...quote, y: quoteTop });
 
   footer(doc, 2);
 }

@@ -128,7 +128,7 @@ Exported for custom code:
   footer in one.
 - **Colors**: `mixInk(ink, paper, factor)` mixes two hex colors (`0` is the ink, `1` the paper); it, `tint`, `rgbToHex`
   and `ensureReadableOn` return a `#RRGGBB` string a `ColorInput` takes as it is. `resolveColor(theme, input)` turns a
-  palette token into one first.
+  palette token into one first; `normalizeHex(hex)` writes a short or bare hex color as `#RRGGBB`, uppercase.
 - **Boxes**: `drawBox(ctx, { x, y, width, height, boxStyle, radius? })`, `computeInfoBoxHeight`,
   `computeDeclarationsBoxHeight`, `computeSignatureZoneHeight`.
 - **Shapes** in free colors, placed by coordinates: `drawRect`, `drawCircle`, `drawLine` and `drawArrow` (see
@@ -139,7 +139,8 @@ Exported for custom code:
 - **Charts**: `computeDonutChartHeight`, `computeStackedBarHeight`, `computeColumnChartHeight`,
   `computeLineChartHeight`.
 - **Pills, icons and images**: `drawHighlightedText(ctx, text, { x, y, … })`, `measureHighlightedText`,
-  `drawIconWithText(ctx, text, { icon, x, y, … })`, `drawImage(ctx, image, { x, y, width?, height? })`. A pill wraps its
+  `drawIconWithText(ctx, text, { icon, x, y, … })`, `drawImage(ctx, image, { x, y, width?, height? })`, `imageSize(ctx, image)` (the pixel size of an image through the
+  document's image cache, or `undefined` with a warning: decide what goes under a logo before drawing it). A pill wraps its
   glyphs, `padding` around them: with `y` at `padding` above the top of a text line, its text sits on that line.
 - **Scales**: `SPACING`, `LINE_WIDTH`, `RADIUS`, `PT_TO_MM`, `ascentMm`; the document rhythm is `theme.spacing`, complete on every
   theme.
@@ -263,7 +264,8 @@ of the first line (mm). It returns nothing and moves no position.
 
 - **Throws** like the blocks, from `compute*Height` too (see [errors](errors.md#what-a-block-checks)). `drawImage`
   throws when it has neither a `width` nor a `height`.
-- **Warns** when an image or an icon is neither a registered name nor readable data.
+- **Warns** when an image or an icon is neither a registered name nor readable data; `imageSize` warns too, with
+  `Failed to read image: …`, and gives `undefined`.
 - **Report your own problems** with `ctx.addWarning(message)`, as the built-in blocks do: an asset that cannot be read, a
   text that does not fit. The message joins `doc.warnings` once, however many times it is raised, and is printed in
   `debug` mode. Follow the library's wording: `Failed to draw <what>: <reason>`, or a plain sentence with no final

@@ -272,7 +272,7 @@ its `#`.
 
 Helpers, all exported: `generatePalette(primary, overrides?)`, `tint(hex, factor)` (mix with white),
 `mixInk(ink, paper, factor)` (mix with any color), `contrastRatio(a, b)` (WCAG, 1 to 21), `ensureReadableOn(color, background, minRatio = 4.5)`,
-`resolveColor(theme, input)`, `hexToRgb`, `rgbToHex`. `tint`, `mixInk`, `rgbToHex` and `ensureReadableOn` return a
+`resolveColor(theme, input)`, `normalizeHex(hex)` (a short or bare hex color as `#RRGGBB`, uppercase), `hexToRgb`, `rgbToHex`. `tint`, `mixInk`, `rgbToHex` and `ensureReadableOn` return a
 `#RRGGBB` string typed as such: a `ColorInput` takes it without a cast. `DEFAULT_COLORS`, `DEFAULT_TYPOGRAPHY` and `DEFAULT_SPACING` hold
 the defaults.
 
@@ -1242,13 +1242,15 @@ Exported building blocks for custom code:
   `d` of an SVG path (or a list of them) in a square of `size` mm, arcs included, the outline in `viewBox` units (an
   icon of Lucide: 24 units wide, stroked 1.5); `parseSvgPath(d)` reads path data as absolute `M`, `L`, `C` and `Z`
   commands.
-- Text boxes: `drawTextBox(ctx, text, { x, y, width, font, size, lineHeight?, charSpace?, align?, maxLines?, ellipsis?, markup?,
-color? })` sets text at a position, in any registered family, with a size in points, letter spacing, `**bold**` and
-  `*italic*` inline, `\n`, four alignments and a limit of lines ending in an ellipsis; `measureTextBox(ctx, text, options)`
+- Text boxes: `drawTextBox(ctx, text, { x, y, width?, height?, valign?, font, size, lineHeight?, charSpace?, align?, maxLines?,
+ellipsis?, markup?, color? })` sets text at a position, in any registered family, with a size in points, letter spacing,
+  `**bold**` and `*italic*` inline, `\n`, four alignments and a limit of lines ending in an ellipsis; `height` with
+  `valign` places the block in its box, and without a `width` only `\n` breaks a line; `measureTextBox(ctx, text, options)`
   returns the same `{ height, lineCount, lines, width }` without drawing.
 - Charts: `computeDonutChartHeight`, `computeStackedBarHeight`, `computeColumnChartHeight`, `computeLineChartHeight`.
 - Pills, icons and images: `drawHighlightedText(ctx, text, { x, y, … })`, `measureHighlightedText`,
-  `drawIconWithText(ctx, text, { icon, x, y, … })`, `drawImage(ctx, image, { x, y, width?, height? })`. A pill wraps
+  `drawIconWithText(ctx, text, { icon, x, y, … })`, `drawImage(ctx, image, { x, y, width?, height? })`, `imageSize(ctx, image)`
+  (its pixel size through the image cache, or `undefined` with a warning). A pill wraps
   its glyphs, `padding` around them: with `y` at `padding` above the top of a text line, its text sits on that line.
 - Scales: `SPACING`, `LINE_WIDTH`, `RADIUS`, `PT_TO_MM`, `ascentMm`; the document rhythm is `theme.spacing`, complete on every theme
   (`createTheme().spacing.block`).
@@ -1278,12 +1280,12 @@ The types of `@mlt-a/jspdf-toolkit`, by area:
 | Lists                | `SeparatorOptions`, `ListItem`, `ListOptions`, `IconListOptions`                                                                                                                                                                                                                                                                                                                                                                    |
 | Fields and forms     | `Field`, `FieldLayout`, `FieldsOptions`, `CheckboxVariant`, `CheckboxOptions`, `InlineQuestionOptions`                                                                                                                                                                                                                                                                                                                              |
 | Boxes                | `InfoBoxOptions`, `InfoBoxCommon`, `SurfaceInfoBoxOptions`, `CalloutInfoBoxOptions`, `PanelOptions`, `DeclarationItem`, `DeclarationsBoxOptions`, `AddressLine`, `AddressBlockOptions`, `ParseAddressLinesOptions`, `SignatureItem`, `SignatureBoxBounds`, `SignatureZoneOptions`, `BoxStylePreset`, `BoxOptions`                                                                                                                   |
-| Shapes               | `RectOptions`, `CornerRadii`, `CircleOptions`, `LineOptions`, `LineCap`, `ArrowOptions`, `ArrowHead`, `SvgPathOptions`, `PathCommand`, `LineJoin`, `TextBoxAlign`, `TextBoxFont`, `TextBoxMeasureOptions`, `TextBoxMetrics`, `TextBoxOptions`                                                                                                                                                                                       |
+| Shapes               | `RectOptions`, `CornerRadii`, `CircleOptions`, `LineOptions`, `LineCap`, `ArrowOptions`, `ArrowHead`, `SvgPathOptions`, `PathCommand`, `LineJoin`, `TextBoxAlign`, `TextBoxFont`, `TextBoxMeasureOptions`, `TextBoxMetrics`, `TextBoxOptions`, `TextBoxVAlign`                                                                                                                                                                      |
 | Table                | `TableRow`, `TableColumn`, `TableCell`, `TableCellContext`, `TableCellStyle`, `TableOptions`                                                                                                                                                                                                                                                                                                                                        |
 | Columns and header   | `Column`, `ColumnsOptions`, `HeaderField`, `HeaderColumn`, `HeaderColumnsOptions`, `LogoOptions`, `LogoAnchor`, `LogoPosition`, `LogoPlacement`, `BadgeOptions`                                                                                                                                                                                                                                                                     |
 | Charts               | `ChartSlice`, `DonutChartOptions`, `StackedBarOptions`, `ChartSeries`, `ChartColumn`, `ColumnChartOptions`, `ChartLine`, `ChartBand`, `LineChartData`, `LineChartOptions`                                                                                                                                                                                                                                                           |
 | Pages                | `WatermarkOptions`, `CoverOptions`, `CoverBaseOptions`, `ImageCoverOptions`, `WaveCoverOptions`, `CustomCoverOptions`, `BackCoverOptions`, `PlainBackCoverOptions`, `CustomBackCoverOptions`, `BackCoverContact`, `TableOfContentsOptions`, `PageHeaderOptions`, `PlainPageHeaderOptions`, `CustomPageHeaderOptions`, `PageFooterOptions`, `PlainPageFooterOptions`, `CustomPageFooterOptions`, `PageNumbers`, `ClosingNoteOptions` |
-| Pills, icons, images | `HighlightedTextOptions`, `HighlightMetrics`, `IconWithTextOptions`, `ImageOptions`                                                                                                                                                                                                                                                                                                                                                 |
+| Pills, icons, images | `HighlightedTextOptions`, `HighlightMetrics`, `IconWithTextOptions`, `ImageOptions`, `ImageSize`                                                                                                                                                                                                                                                                                                                                    |
 
 ## Examples
 

@@ -16,7 +16,7 @@ import { computeDeclarationsBoxHeight } from '../../src/drawing/declarations';
 import { withDrawingState } from '../../src/drawing/drawing-state';
 import { drawHighlightedText, measureHighlightedText } from '../../src/drawing/highlights';
 import { drawIconWithText } from '../../src/drawing/icons';
-import { drawImage } from '../../src/drawing/image-helpers';
+import { drawImage, imageSize } from '../../src/drawing/image-helpers';
 import { computeRichBlocksHeight, computeRichTextHeight } from '../../src/drawing/rich';
 import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
 import { computeSignatureZoneHeight } from '../../src/drawing/signatures';
@@ -562,10 +562,9 @@ const SHAPES: Case[] = [
   ...option('drawCircle lineWidth', SIZE, (d, v) => drawCircle(d, { ...CIRCLE, stroke: '#000000', lineWidth: v })),
   ...single('drawCircle without fill nor stroke', (d) => drawCircle(d, { cx: 30, cy: 30, radius: 5 })),
   ...(['x1', 'y1', 'x2', 'y2'] as const).flatMap((key) =>
-    option(`drawLine ${key}`, FINITE, (d, v) => drawLine(d, { ...LINE, [key]: v })),
-  ),
-  ...(['x1', 'y1', 'x2', 'y2'] as const).flatMap((key) =>
-    option(`drawArrow ${key}`, FINITE, (d, v) => drawArrow(d, { ...LINE, [key]: v })),
+    option(`drawLine ${key}`, FINITE, (d, v) => drawLine(d, { ...LINE, [key]: v })).concat(
+      option(`drawArrow ${key}`, FINITE, (d, v) => drawArrow(d, { ...LINE, [key]: v })),
+    ),
   ),
   ...option('drawLine lineWidth', SIZE, (d, v) => drawLine(d, { ...LINE, lineWidth: v })),
   ...option('drawLine cap', ['dotted', 5, null], (d, v) => drawLine(d, { ...LINE, cap: v as never })),
@@ -1573,6 +1572,7 @@ const OPTIONAL_PAGES: Case[] = [
     d.registerImages({ first: PNG, second: v as never }),
   ),
   ...option('drawImage image', NOT_TEXT_OR_MISSING, (d, v) => drawImage(d, v as never, { x: 10, y: 10, width: 20 })),
+  ...option('imageSize image', NOT_TEXT_OR_MISSING, (d, v) => imageSize(d, v as never)),
   ...option('logo image', NOT_TEXT_OR_MISSING, (d, v) => d.logo(v as never)),
 ];
 
@@ -1844,6 +1844,13 @@ const TEXT_BOXES: Case[] = [
   ...option('drawTextBox x', FINITE, (d, v) => drawTextBox(d, 'Text', { ...TEXT_BOX, x: v })),
   ...option('drawTextBox y', FINITE, (d, v) => drawTextBox(d, 'Text', { ...TEXT_BOX, y: v })),
   ...boxOption('width', SIZE, (width) => ({ width })),
+  ...option('drawTextBox height', SIZE, (d, v) => drawTextBox(d, 'Text', { ...TEXT_BOX, height: v })),
+  ...option('drawTextBox valign', ['center', 5, null], (d, v) =>
+    drawTextBox(d, 'Text', { ...TEXT_BOX, height: 20, valign: v as never }),
+  ),
+  ...(['top', 'middle', 'bottom'] as const).flatMap((valign) =>
+    single(`drawTextBox valign ${valign} without a height`, (d) => drawTextBox(d, 'Text', { ...TEXT_BOX, valign })),
+  ),
   ...boxOption('size', SIZE, (size) => ({ size })),
   ...boxOption('lineHeight', SIZE, (lineHeight) => ({ lineHeight })),
   ...boxOption('charSpace', FINITE, (charSpace) => ({ charSpace })),

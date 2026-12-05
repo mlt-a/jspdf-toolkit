@@ -29,13 +29,21 @@ All notable changes to this project are documented here. The format follows
 - `drawTextBox` and `measureTextBox`: text set at a position and measured with the same numbers, for layouts placed by
   coordinates (a slide, a card).
   - Any registered family, a `size` and a `charSpace` in points, a `lineHeight` as a multiple of the size. A line sits in
-    its line height as CSS sets it (half the leading above and under); `ascent` and `descent` take the metrics of the
-    font as shares of the size.
+    its line height as CSS sets it (half the leading above and under), from the ascender and descender the font file
+    publishes; `ascent` and `descent` override them, as shares of the size.
+  - `drawTextBox` takes a `height` and a `valign` (`'top'`, `'middle'`, `'bottom'`) to place the block in its box in one
+    layout; `valign` without a `height` throws. A `width` left out means no wrapping: only `\n` breaks a line, and the
+    width measured is the widest line, for a label with no width to guess.
   - `markup` sets `**bold**` and `*italic*` inline through the flow of `richText`; `\n` breaks a line; `align` is
     `'left'`, `'center'`, `'right'` or `'justify'` (only the typed spaces stretch, each word keeping its face and its
     letter spacing); `maxLines` cuts the text, and `ellipsis` ends the last line in `…`.
   - Both return `TextBoxMetrics` (`height`, `lineCount`, `lines`, `width`), the same for a measure and for a draw.
-  - New types `TextBoxOptions`, `TextBoxMeasureOptions`, `TextBoxFont`, `TextBoxAlign` and `TextBoxMetrics`.
+  - New types `TextBoxOptions`, `TextBoxMeasureOptions`, `TextBoxFont`, `TextBoxAlign`, `TextBoxVAlign` and
+    `TextBoxMetrics`.
+- `imageSize(ctx, image)`: the pixel size of an image (a registered name or image data) through the document's image
+  cache, or `undefined` with a warning when it cannot be read. Draw a plate under a logo only when the logo is readable,
+  without decoding the image twice. New type `ImageSize`.
+- `normalizeHex(hex)` is exported: a short or bare hex color as `#RRGGBB`, uppercase, as the library resolves a color.
 
 ## [0.8.0] - 2026-12-02
 

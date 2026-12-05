@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { describe, expect, it } from 'vitest';
 
-import { expectedFaces, hasFace, resolveFace } from '../../src/fonts/resolve';
+import { expectedFaces, hasFace, hasFamily, resolveFace } from '../../src/fonts/resolve';
 
 const resolve = (
   doc: jsPDF,
@@ -72,6 +72,12 @@ describe('hasFace', () => {
     expect(hasFace(doc, 'Plain', 'italic')).toBe(false);
     expect(hasFace(doc, 'Absent', 'normal')).toBe(false);
     expect(hasFace(doc, 'helvetica', 'bolditalic')).toBe(true);
+  });
+
+  it('takes no inherited property of the font list for a family', () => {
+    const doc = new jsPDF();
+    expect(hasFace(doc, 'constructor', 'normal')).toBe(false);
+    expect(hasFamily(doc, 'constructor')).toBe(false);
   });
 });
 

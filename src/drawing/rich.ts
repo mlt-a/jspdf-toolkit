@@ -639,10 +639,21 @@ function justifyLine(
     const fragments = fixed;
     words.forEach(({ fragment, spaced }, index) => {
       if (index > 0 && spaced) shift += extra;
-      fragments.push({ ...fragment, x: fragment.x + shift });
+      fragments.push({ ...fragment, x: fragment.x + shift, spaced });
     });
     return { ...line, fragments };
   });
+}
+
+/** `layout` with every line justified but those that end their source line. */
+export function justifyFlow(
+  ctx: DrawingContext,
+  layout: FlowLayout<TextFragment>,
+  options: FlowOptions,
+): FlowLayout<TextFragment> {
+  const gutter = options.prefix?.width ?? 0;
+  const lines = layout.lines.map((line) => (line.end ? line : justifyLine(ctx, line, options.width, gutter)));
+  return { ...layout, lines };
 }
 
 /** `layoutFlow` with the lines justified when `justify` is set. */
@@ -653,10 +664,7 @@ export function layoutAlignedFlow(
   justify: boolean,
 ): FlowLayout<TextFragment> {
   const layout = layoutFlow(ctx, runs, options);
-  if (!justify) return layout;
-  const gutter = options.prefix?.width ?? 0;
-  const lines = layout.lines.map((line) => (line.end ? line : justifyLine(ctx, line, options.width, gutter)));
-  return { ...layout, lines };
+  return justify ? justifyFlow(ctx, layout, options) : layout;
 }
 
 const BLOCK_TYPES = ['paragraph', 'bulletList', 'numberedList'] as const satisfies readonly RichBlock['type'][];

@@ -15,8 +15,16 @@ function parseHex(hex: string, token?: string): string {
 }
 
 /**
- * Normalizes `#RGB`, `RGB` and `RRGGBB` to `#RRGGBB` (uppercase). Throws on anything else; `token` names the palette
- * entry in the error.
+ * Normalizes `#RGB`, `RGB` and `RRGGBB` to `#RRGGBB` (uppercase). Throws an `InvalidColorError` on anything else;
+ * `token` names the palette entry in the error. A value to compare or to derive colors from, as the library draws it.
+ *
+ * @example
+ * ```ts
+ * import { normalizeHex } from '@mlt-a/jspdf-toolkit';
+ *
+ * normalizeHex('#f00'); // '#FF0000'
+ * normalizeHex('2563eb'); // '#2563EB'
+ * ```
  */
 export function normalizeHex(hex: string, token?: string): `#${string}` {
   return `#${parseHex(hex, token).toUpperCase()}`;

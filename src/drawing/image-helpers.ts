@@ -90,6 +90,47 @@ export function drawImage(ctx: DrawingContext, image: string, options: ImageOpti
   }
 }
 
+/** The pixel size of an image, as `imageSize` reads it. */
+export interface ImageSize {
+  /** Width in pixels. */
+  width: number;
+  /** Height in pixels. */
+  height: number;
+}
+
+/**
+ * The pixel size of `image` (a name given to `doc.registerImage`, or image data), read through the document's image
+ * cache: the image is decoded once, and drawing it afterwards does not decode it again. An image that cannot be read
+ * is recorded as a warning and gives `undefined`, so a caller can leave out what belongs under it.
+ *
+ * @example
+ * ```ts
+ * import { drawImage, drawRect, imageSize } from '@mlt-a/jspdf-toolkit';
+ *
+ * doc.registerImage('logo', logoDataUri);
+ * const size = imageSize(doc, 'logo');
+ * if (size !== undefined) {
+ *   // A plate under the logo, sized by its ratio, only when the logo can be drawn.
+ *   const width = 30;
+ *   const height = (size.height / size.width) * width;
+ *   const { left } = doc.margins;
+ *   const y = doc.getYPos();
+ *   drawRect(doc, { x: left - 2, y: y - 2, width: width + 4, height: height + 4, radius: 1, fill: 'surface' });
+ *   doc.endBlock(drawImage(doc, 'logo', { x: left, y, width }) + 2);
+ * }
+ * ```
+ */
+export function imageSize(ctx: DrawingContext, image: string): ImageSize | undefined {
+  checkedText('imageSize image', image);
+  try {
+    const { width, height } = ctx.images.get(image);
+    return { width, height };
+  } catch (error) {
+    ctx.addWarning(`Failed to read image: ${errorMessage(error)}`);
+    return undefined;
+  }
+}
+
 /**
  * Draws `image` as large as it fits in `box`, its ratio kept, from the top-left corner of the box. An image that
  * cannot be read is recorded as a warning naming `what` and draws nothing.
