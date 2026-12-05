@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { ARROW, LINE_WIDTH } from '../../src/core/constants';
-import { InvalidOptionError } from '../../src/core/errors';
 import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
-import { sameColor, makeDoc, pageStream, scanPage } from './helpers';
+import { expectRejectedBeforeDrawing, filledShapes, makeDoc, pageStream, sameColor, scanPage } from './helpers';
 
 /** The marks a page paints, by kind, in painting order. */
 function marksOf(doc: ReturnType<typeof makeDoc>) {
-  const { marks } = scanPage(doc, 1);
   return {
-    fills: marks.filter((mark) => mark.kind === 'fill'),
-    strokes: marks.filter((mark) => mark.kind === 'stroke'),
+    fills: filledShapes(doc, 1),
+    strokes: scanPage(doc, 1).marks.filter((mark) => mark.kind === 'stroke'),
   };
 }
 
@@ -83,12 +81,8 @@ describe('drawRect', () => {
     const doc = makeDoc();
     drawRect(doc, { x: 10, y: 20, width: 40, height: 10, radius: { tl: 4, bl: 4 }, fill: '#112233' });
     expect(curves(doc)).toBe(2);
-    const [fill] = marksOf(doc).fills;
     // The curves stay in the box: the control points of a corner never leave it.
-    near(fill.x, 10);
-    near(fill.y, 20);
-    near(fill.width, 40);
-    near(fill.height, 10);
+    expectBox(marksOf(doc).fills[0], 10, 20, 40, 10);
   });
 
   it('rounds the four corners, each with its own radius', () => {
@@ -128,8 +122,7 @@ describe('drawRect', () => {
 
   it('throws without a fill and a stroke, before drawing', () => {
     const doc = makeDoc();
-    expect(() => drawRect(doc, { x: 10, y: 20, width: 40, height: 6 })).toThrow(InvalidOptionError);
-    expect(pageStream(doc, 1)).not.toMatch(/ re$/m);
+    expectRejectedBeforeDrawing(doc, () => drawRect(doc, { x: 10, y: 20, width: 40, height: 6 }));
   });
 });
 
@@ -156,8 +149,9 @@ describe('drawCircle', () => {
     near(strokes[1].lineWidth, LINE_WIDTH.normal);
   });
 
-  it('throws without a fill and a stroke', () => {
-    expect(() => drawCircle(makeDoc(), { cx: 30, cy: 40, radius: 5 })).toThrow(InvalidOptionError);
+  it('throws without a fill and a stroke, before drawing', () => {
+    const doc = makeDoc();
+    expectRejectedBeforeDrawing(doc, () => drawCircle(doc, { cx: 30, cy: 40, radius: 5 }));
   });
 });
 
@@ -278,7 +272,6 @@ describe('drawArrow', () => {
 
   it('throws for two ends on the same point, before drawing', () => {
     const doc = makeDoc();
-    expect(() => drawArrow(doc, { x1: 10, y1: 30, x2: 10, y2: 30 })).toThrow(InvalidOptionError);
-    expect(pageStream(doc, 1)).not.toMatch(/ [lS]$/m);
+    expectRejectedBeforeDrawing(doc, () => drawArrow(doc, { x1: 10, y1: 30, x2: 10, y2: 30 }));
   });
 });

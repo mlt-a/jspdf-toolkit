@@ -5,6 +5,7 @@ import {
   InvalidOptionError,
   POSITIVE,
   checkedArray,
+  checkedDash,
   checkedNumber,
   checkedObject,
   checkedObjects,
@@ -908,7 +909,7 @@ function checkLineData(method: string, data: LineChartData): void {
     checkSeries(`${name} values`, line.values, points);
     if (line.lineWidth !== undefined) checkedNumber(`${name} lineWidth`, line.lineWidth, POSITIVE);
     optionalBoolean(`${name} emphasis`, line.emphasis);
-    if (line.dash !== undefined) checkDash(`${name} dash`, line.dash);
+    if (line.dash !== undefined) checkedDash(`${name} dash`, line.dash, { pair: true });
   });
   if (band !== undefined) {
     checkedObject(`${method} band`, band);
@@ -918,14 +919,6 @@ function checkLineData(method: string, data: LineChartData): void {
     for (let index = 0; index < points; index++) {
       checkedNumber(() => `${method} band.lower at index ${index}`, band.lower[index], { max: band.upper[index] });
     }
-  }
-}
-
-function checkDash(what: string, dash: readonly number[]): void {
-  checkedArray(what, dash);
-  for (const length of dash) checkedNumber(`${what} length`, length, { min: 0 });
-  if (dash.length !== 2 || dash[0] + dash[1] === 0) {
-    throw new InvalidOptionError(`Invalid ${what}: [${dash.join(', ')}] — must be two lengths, not both 0`);
   }
 }
 

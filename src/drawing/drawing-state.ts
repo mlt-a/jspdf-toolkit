@@ -4,6 +4,12 @@ import type { DrawingContext } from '../core/context';
 import { checkedFunction } from '../core/errors';
 import { hexToRgb } from '../theme/colors';
 
+/** How the end of an open line is cut: flat at the end point, rounded, or squared past it by half the line width. */
+export type LineCap = 'butt' | 'round' | 'square';
+
+/** The caps a line takes, for the options that name one. */
+export const LINE_CAPS = ['butt', 'round', 'square'] as const satisfies readonly LineCap[];
+
 /**
  * Read back, a jsPDF color is rounded down to a whole level but written rounded to three decimals: a fifth of a level
  * is added so it comes back on the same level, capped at 255 (an operand over 1 is not valid PDF).
@@ -155,10 +161,11 @@ export function withDrawingState<T>(ctx: DrawingContext, fn: () => T): T {
   }
 }
 
-/** How a line is stroked: its color, its width (mm) and, for a dashed line, the dash and gap lengths (mm). */
+/** How a line is stroked: its color, its width (mm) and, when set, its cap and the dash and gap lengths (mm). */
 export interface Stroke {
   color: string;
   width: number;
+  cap?: LineCap;
   dash?: readonly number[];
 }
 
@@ -173,6 +180,7 @@ export function withStroke(ctx: DrawingContext, stroke: Stroke, fn: () => void):
     try {
       doc.setDrawColor(stroke.color);
       doc.setLineWidth(stroke.width);
+      if (stroke.cap) doc.setLineCap(stroke.cap);
       if (stroke.dash) doc.setLineDashPattern([...stroke.dash], 0);
       fn();
     } finally {

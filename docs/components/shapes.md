@@ -120,10 +120,10 @@ page; a shape that leaves the page is clipped by it. Each returns the Y under wh
 
 <!-- options: ArrowHead -->
 
-| Option   | Type     | Default                | Description                 |
-| -------- | -------- | ---------------------- | --------------------------- |
-| `length` | `number` | 6 times the line width | Length (mm) along the line. |
-| `width`  | `number` | 5 times the line width | Width (mm) across the line. |
+| Option   | Type     | Default                | Description                                                 |
+| -------- | -------- | ---------------------- | ----------------------------------------------------------- |
+| `length` | `number` | 6 times the line width | Length (mm) along the line.                                 |
+| `width`  | `number` | 5 times the line width | Width (mm) across the line, never less than the line width. |
 
 <!-- /options -->
 

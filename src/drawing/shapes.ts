@@ -5,18 +5,19 @@ import type { DrawingContext } from '../core/context';
 import {
   InvalidOptionError,
   POSITIVE,
-  checkedArray,
   checkedBox,
+  checkedDash,
   checkedNumber,
   checkedObject,
   checkedPoint,
   optionalBoolean,
   optionalChoice,
+  optionalLineWidth,
   optionalNumber,
 } from '../core/errors';
 import { resolveColor, resolveOptionalColor } from '../theme/colors';
 import type { ColorInput } from '../theme/types';
-import { withDrawingState, withStroke } from './drawing-state';
+import { LINE_CAPS, type LineCap, withDrawingState, withStroke } from './drawing-state';
 
 /** Corner radii (mm) of a rectangle. A corner left out is square. */
 export interface CornerRadii {
@@ -67,11 +68,7 @@ export interface CircleOptions extends ShapePaint {
   radius: number;
 }
 
-/** How the end of an open line is cut: flat at the end point, rounded, or squared past it by half the line width. */
-export type LineCap = 'butt' | 'round' | 'square';
-
-/** The caps a line takes, for the options that name one. */
-export const LINE_CAPS = ['butt', 'round', 'square'] as const satisfies readonly LineCap[];
+export { LINE_CAPS, type LineCap };
 
 /** Options of `drawLine`: end points in mm. */
 export interface LineOptions {
@@ -97,7 +94,7 @@ export interface LineOptions {
 export interface ArrowHead {
   /** Length (mm) along the line. Default: 6 times the line width. */
   length?: number;
-  /** Width (mm) across the line. Default: 5 times the line width. */
+  /** Width (mm) across the line, never less than the line width. Default: 5 times the line width. */
   width?: number;
 }
 
@@ -129,14 +126,18 @@ interface Paint {
   lineWidth: number;
 }
 
+/** `value` as a hex color, or `undefined` when it is left out. */
+const optionalColor = (ctx: DrawingContext, value: ColorInput | undefined): string | undefined =>
+  value === undefined ? undefined : resolveColor(ctx.theme, value);
+
 /** The colors of a closed shape, resolved: at least one of `fill` and `stroke` is set, else an `InvalidOptionError`. */
 export function resolvePaintColors(
   ctx: DrawingContext,
   what: string,
   options: Pick<ShapePaint, 'fill' | 'stroke'>,
 ): Pick<Paint, 'fill' | 'stroke'> {
-  const fill = options.fill === undefined ? undefined : resolveColor(ctx.theme, options.fill);
-  const stroke = options.stroke === undefined ? undefined : resolveColor(ctx.theme, options.stroke);
+  const fill = optionalColor(ctx, options.fill);
+  const stroke = optionalColor(ctx, options.stroke);
   if (fill === undefined && stroke === undefined) {
     throw new InvalidOptionError(`Invalid ${what} fill and stroke: both left out — must set at least one`);
   }
@@ -145,7 +146,7 @@ export function resolvePaintColors(
 
 /** The colors and line width of a closed shape, checked: at least one of `fill` and `stroke` is set. */
 function resolvePaint(ctx: DrawingContext, what: string, options: ShapePaint): Paint {
-  const lineWidth = optionalNumber(`${what} lineWidth (mm)`, options.lineWidth, POSITIVE) ?? LINE_WIDTH.normal;
+  const lineWidth = optionalLineWidth(`${what} lineWidth (mm)`, options.lineWidth, LINE_WIDTH.normal);
   return { ...resolvePaintColors(ctx, what, options), lineWidth };
 }
 
@@ -160,23 +161,16 @@ export function applyPaint(doc: jsPDF, { fill, stroke, lineWidth }: Paint): Mode
   return fill === undefined ? 'S' : 'F';
 }
 
-interface Radii {
-  tl: number;
-  tr: number;
-  br: number;
-  bl: number;
-}
+type Radii = Required<CornerRadii>;
 
 /** The four radii, checked, and scaled down together when two of them are wider than the side they share (as CSS). */
-function resolveRadii(what: string, radius: RectOptions['radius'], width: number, height: number): Radii {
+function resolveRadii(what: string, width: number, height: number, radius: number | CornerRadii = 0): Radii {
   const name = `${what} radius (mm)`;
   let radii: Radii;
-  if (radius === undefined) {
-    radii = { tl: 0, tr: 0, br: 0, bl: 0 };
-  } else if (typeof radius === 'object') {
+  if (typeof radius === 'object') {
     checkedObject(name, radius, 'a number');
-    const corner = (key: keyof CornerRadii) => optionalNumber(`${name} ${key}`, radius[key], { min: 0 }) ?? 0;
-    radii = { tl: corner('tl'), tr: corner('tr'), br: corner('br'), bl: corner('bl') };
+    const radiusOf = (key: keyof CornerRadii) => optionalNumber(`${name} ${key}`, radius[key], { min: 0 }) ?? 0;
+    radii = { tl: radiusOf('tl'), tr: radiusOf('tr'), br: radiusOf('br'), bl: radiusOf('bl') };
   } else {
     const all = checkedNumber(name, radius, { min: 0 });
     radii = { tl: all, tr: all, br: all, bl: all };
@@ -188,35 +182,31 @@ function resolveRadii(what: string, radius: RectOptions['radius'], width: number
     height / (radii.tl + radii.bl),
     height / (radii.tr + radii.br),
   );
-  return scale === 1
-    ? radii
-    : { tl: radii.tl * scale, tr: radii.tr * scale, br: radii.br * scale, bl: radii.bl * scale };
+  return { tl: radii.tl * scale, tr: radii.tr * scale, br: radii.br * scale, bl: radii.bl * scale };
 }
 
 /** Distance of a Bézier control point from its end, as a share of the radius, for a quarter circle. */
 const KAPPA = (4 / 3) * (Math.SQRT2 - 1);
 
-/** A quarter-circle corner as one relative cubic segment, or nothing for a square corner. */
-const corner = (radius: number, segment: number[]): number[][] => (radius === 0 ? [] : [segment]);
-
 /** The outline of a rectangle with a radius of its own at each corner: the relative segments `jsPDF.lines` takes. */
 function roundedOutline(width: number, height: number, { tl, tr, br, bl }: Radii): number[][] {
   const k = KAPPA;
-  return [
-    [width - tl - tr, 0],
-    ...corner(tr, [k * tr, 0, tr, tr - k * tr, tr, tr]),
-    [0, height - tr - br],
-    ...corner(br, [0, k * br, -(br - k * br), br, -br, br]),
-    [-(width - br - bl), 0],
-    ...corner(bl, [-k * bl, 0, -bl, -(bl - k * bl), -bl, -bl]),
-    [0, -(height - bl - tl)],
-    ...corner(tl, [0, -k * tl, tl - k * tl, -tl, tl, -tl]),
-  ];
+  const outline: number[][] = [];
+  // A side, then the quarter-circle corner that ends it as one relative cubic segment: none for a square corner.
+  const side = (line: number[], radius: number, corner: number[]) => {
+    outline.push(line);
+    if (radius !== 0) outline.push(corner);
+  };
+  side([width - tl - tr, 0], tr, [k * tr, 0, tr, tr - k * tr, tr, tr]);
+  side([0, height - tr - br], br, [0, k * br, -(br - k * br), br, -br, br]);
+  side([-(width - br - bl), 0], bl, [-k * bl, 0, -bl, -(bl - k * bl), -bl, -bl]);
+  side([0, -(height - bl - tl)], tl, [0, -k * tl, tl - k * tl, -tl, tl, -tl]);
+  return outline;
 }
 
 /**
  * Draws a rectangle in free colors, `y` at its top. It is filled with `fill` and outlined with `stroke`: set at least
- * one, else it throws an `InvalidOptionError`. Returns the Y under it.
+ * one, else it throws an `InvalidOptionError`. Returns `y + height`: half the outline's width lies past it.
  *
  * @example
  * ```ts
@@ -230,7 +220,7 @@ function roundedOutline(width: number, height: number, { tl, tr, br, bl }: Radii
 export function drawRect(ctx: DrawingContext, options: RectOptions): number {
   const what = 'drawRect';
   const { x, y, width, height } = checkedBox(what, options);
-  const radii = resolveRadii(what, options.radius, width, height);
+  const radii = resolveRadii(what, width, height, options.radius);
   const paint = resolvePaint(ctx, what, options);
   return withDrawingState(ctx, () => {
     const { doc } = ctx;
@@ -249,7 +239,7 @@ export function drawRect(ctx: DrawingContext, options: RectOptions): number {
 
 /**
  * Draws a circle in free colors. It is filled with `fill` and outlined with `stroke`: set at least one, else it throws
- * an `InvalidOptionError`. Returns the Y under it.
+ * an `InvalidOptionError`. Returns `cy + radius`: half the outline's width lies past it.
  *
  * @example
  * ```ts
@@ -262,8 +252,7 @@ export function drawRect(ctx: DrawingContext, options: RectOptions): number {
 export function drawCircle(ctx: DrawingContext, options: CircleOptions): number {
   const what = 'drawCircle';
   checkedObject(what, options);
-  const cx = checkedNumber(`${what} cx (mm)`, options.cx);
-  const cy = checkedNumber(`${what} cy (mm)`, options.cy);
+  const { x: cx, y: cy } = checkedPoint(`${what} center`, { x: options.cx, y: options.cy });
   const radius = checkedNumber(`${what} radius (mm)`, options.radius, POSITIVE);
   const paint = resolvePaint(ctx, what, options);
   return withDrawingState(ctx, () => {
@@ -273,14 +262,14 @@ export function drawCircle(ctx: DrawingContext, options: CircleOptions): number 
   });
 }
 
-/** `dash` when it is a list of lengths, 0 or more, one at least above 0. */
-function checkedDash(what: string, dash: number[]): number[] {
-  checkedArray(what, dash);
-  for (const length of dash) checkedNumber(`${what} length`, length, { min: 0 });
-  if (dash.every((length) => length === 0)) {
-    throw new InvalidOptionError(`Invalid ${what}: [${dash.join(', ')}] — must hold a length above 0`);
-  }
-  return dash;
+/** The checked end points, width and color the two kinds of line share. */
+function resolveSegment(ctx: DrawingContext, what: string, options: Omit<LineOptions, 'cap' | 'dash'>) {
+  checkedObject(what, options);
+  const from = checkedPoint(`${what} start`, { x: options.x1, y: options.y1 });
+  const to = checkedPoint(`${what} end`, { x: options.x2, y: options.y2 });
+  const width = optionalLineWidth(`${what} lineWidth (mm)`, options.lineWidth, LINE_WIDTH.normal);
+  const color = resolveOptionalColor(ctx.theme, options.color, 'text');
+  return { from, to, width, color };
 }
 
 /**
@@ -296,22 +285,14 @@ function checkedDash(what: string, dash: number[]): number[] {
  */
 export function drawLine(ctx: DrawingContext, options: LineOptions): number {
   const what = 'drawLine';
-  checkedObject(what, options);
-  const from = checkedPoint(`${what} start`, { x: options.x1, y: options.y1 });
-  const to = checkedPoint(`${what} end`, { x: options.x2, y: options.y2 });
-  const width = optionalNumber(`${what} lineWidth (mm)`, options.lineWidth, POSITIVE) ?? LINE_WIDTH.normal;
+  const { from, to, width, color } = resolveSegment(ctx, what, options);
   const cap = optionalChoice(`${what} cap`, options.cap, LINE_CAPS) ?? 'butt';
   const dash = options.dash === undefined ? undefined : checkedDash(`${what} dash`, options.dash);
-  const color = resolveOptionalColor(ctx.theme, options.color, 'text');
-  return withDrawingState(ctx, () => {
-    withStroke(ctx, { color, width, dash }, () => {
-      ctx.doc.setLineCap(cap);
-      ctx.doc.line(from.x, from.y, to.x, to.y);
-    });
-    return Math.max(from.y, to.y);
-  });
+  withStroke(ctx, { color, width, cap, dash }, () => ctx.doc.line(from.x, from.y, to.x, to.y));
+  return Math.max(from.y, to.y);
 }
 
+type Point = { x: number; y: number };
 type Triangle = [x1: number, y1: number, x2: number, y2: number, x3: number, y3: number];
 
 /**
@@ -329,15 +310,15 @@ type Triangle = [x1: number, y1: number, x2: number, y2: number, x3: number, y3:
  */
 export function drawArrow(ctx: DrawingContext, options: ArrowOptions): number {
   const what = 'drawArrow';
-  checkedObject(what, options);
-  const from = checkedPoint(`${what} start`, { x: options.x1, y: options.y1 });
-  const to = checkedPoint(`${what} end`, { x: options.x2, y: options.y2 });
-  const width = optionalNumber(`${what} lineWidth (mm)`, options.lineWidth, POSITIVE) ?? LINE_WIDTH.normal;
+  const { from, to, width, color } = resolveSegment(ctx, what, options);
   const head = options.head === undefined ? {} : checkedObject(`${what} head`, options.head);
   const headLength = optionalNumber(`${what} head length (mm)`, head.length, POSITIVE) ?? ARROW.headLength * width;
-  const headWidth = optionalNumber(`${what} head width (mm)`, head.width, POSITIVE) ?? ARROW.headWidth * width;
+  // Never narrower than the line, whose shaft would otherwise show past the base of the head.
+  const headWidth = Math.max(
+    optionalNumber(`${what} head width (mm)`, head.width, POSITIVE) ?? ARROW.headWidth * width,
+    width,
+  );
   const double = optionalBoolean(`${what} double`, options.double) ?? false;
-  const color = resolveOptionalColor(ctx.theme, options.color, 'text');
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   if (length === 0) {
     throw new InvalidOptionError(`Invalid ${what} end: the same point as the start — must be another point`);
@@ -346,29 +327,35 @@ export function drawArrow(ctx: DrawingContext, options: ArrowOptions): number {
   // Unit direction of the line, and heads sized to the room: two heads share the line.
   const ux = (to.x - from.x) / length;
   const uy = (to.y - from.y) / length;
-  const heads = double ? 2 : 1;
-  const size = Math.min(headLength, length / heads);
+  const tips: [Point, 1 | -1][] = double
+    ? [
+        [to, 1],
+        [from, -1],
+      ]
+    : [[to, 1]];
+  const size = Math.min(headLength, length / tips.length);
   const half = headWidth / 2;
-  /** The head whose tip is `tip`, its base `size` back along the line, toward `sign` times its direction. */
-  const triangle = (tip: { x: number; y: number }, sign: 1 | -1): Triangle => {
-    const baseX = tip.x - sign * ux * size;
-    const baseY = tip.y - sign * uy * size;
-    return [tip.x, tip.y, baseX - uy * half, baseY + ux * half, baseX + uy * half, baseY - ux * half];
-  };
-  const triangles = double ? [triangle(to, 1), triangle(from, -1)] : [triangle(to, 1)];
+  /** The base of the head at `tip`, `size` back along the line toward `sign` times its direction; `tip` itself for 0. */
+  const base = (tip: Point, sign: number): Point => ({ x: tip.x - sign * ux * size, y: tip.y - sign * uy * size });
+  const triangles = tips.map(([tip, sign]): Triangle => {
+    const b = base(tip, sign);
+    return [tip.x, tip.y, b.x - uy * half, b.y + ux * half, b.x + uy * half, b.y - ux * half];
+  });
 
-  return withDrawingState(ctx, () => {
+  let bottom = Math.max(from.y, to.y);
+  withStroke(ctx, { color, width, cap: 'butt' }, () => {
     const { doc } = ctx;
-    // Nothing is left of the line when the heads take all of it.
-    if (length > size * heads) {
-      const start = double ? { x: from.x + ux * size, y: from.y + uy * size } : from;
-      withStroke(ctx, { color, width }, () => {
-        doc.setLineCap('butt');
-        doc.line(start.x, start.y, to.x - ux * size, to.y - uy * size);
-      });
+    // Nothing is left of the line when the heads take all of it. It starts at the base of the head at `from`, if any.
+    if (length > size * tips.length) {
+      const start = base(from, 1 - tips.length);
+      const end = base(to, 1);
+      doc.line(start.x, start.y, end.x, end.y);
     }
     doc.setFillColor(color);
-    for (const [x1, y1, x2, y2, x3, y3] of triangles) doc.triangle(x1, y1, x2, y2, x3, y3, 'F');
-    return Math.max(from.y, to.y, ...triangles.flatMap(([, , , y2, , y3]) => [y2, y3]));
+    for (const triangle of triangles) {
+      doc.triangle(...triangle, 'F');
+      bottom = Math.max(bottom, triangle[3], triangle[5]);
+    }
   });
+  return bottom;
 }
