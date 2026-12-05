@@ -79,7 +79,22 @@ export function text(
   ctx.doc.text(value, x, y, { ...rest, lineHeightFactor });
 }
 
-const ELLIPSIS = '…';
+export const ELLIPSIS = '…';
+
+/**
+ * The largest count from 0 to `max` for which `fits(count)` holds, `fits(0)` taken as true. A longer start never fits
+ * where a shorter one does not, so halving the range finds it.
+ */
+export function longestStart(max: number, fits: (count: number) => boolean): number {
+  let low = 0;
+  let high = max;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(middle)) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
 
 /**
  * `value` when it fits `maxWidth` mm in the current font, `charSpace` mm added between letters as `drawText` draws
@@ -104,15 +119,7 @@ export function fitWithEllipsis(ctx: DrawingContext, value: string, maxWidth: nu
   if (fits(value)) return value;
   const cut = (end: number) => value.slice(0, end).trimEnd() + ELLIPSIS;
   if (!fits(cut(0))) return '';
-  // A longer start is never narrower, so the longest one that fits is found by halving the range.
-  let low = 0;
-  let high = value.length - 1;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (fits(cut(middle))) low = middle;
-    else high = middle - 1;
-  }
-  return cut(low);
+  return cut(longestStart(value.length - 1, (end) => fits(cut(end))));
 }
 
 /** Draws `lines`, one baseline every `lineHeight` from `y`, in the current style. Returns the baseline that follows. */

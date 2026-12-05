@@ -26,6 +26,7 @@ export {
   contrastRatio,
   ensureReadableOn,
   generatePalette,
+  normalizeHex,
   resolveColor,
 } from './colors';
 

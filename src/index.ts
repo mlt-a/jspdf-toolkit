@@ -38,6 +38,7 @@ export type {
 // === Colors ===
 export {
   generatePalette,
+  normalizeHex,
   resolveColor,
   hexToRgb,
   rgbToHex,
@@ -132,6 +133,7 @@ export type {
   TextBoxMeasureOptions,
   TextBoxMetrics,
   TextBoxOptions,
+  TextBoxVAlign,
 } from './drawing/text-box';
 export type { DrawTextOptions } from './drawing/text-lines';
 export { fitWithEllipsis } from './drawing/text-lines';
@@ -148,8 +150,8 @@ export { drawHighlightedText, measureHighlightedText } from './drawing/highlight
 export type { HighlightedTextOptions, HighlightMetrics } from './drawing/highlights';
 export { drawIconWithText } from './drawing/icons';
 export type { IconWithTextOptions } from './drawing/icons';
-export { drawImage } from './drawing/image-helpers';
-export type { ImageOptions } from './drawing/image-helpers';
+export { drawImage, imageSize } from './drawing/image-helpers';
+export type { ImageOptions, ImageSize } from './drawing/image-helpers';
 export { computeDeclarationsBoxHeight } from './drawing/declarations';
 export { parseAddressLines } from './drawing/address';
 export type { ParseAddressLinesOptions } from './drawing/address';

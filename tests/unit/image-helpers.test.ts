@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { InvalidOptionError } from '../../src/core/errors';
-import { drawBackgroundImage, drawImage, scaledSize } from '../../src/drawing/image-helpers';
+import { drawBackgroundImage, drawImage, imageSize, scaledSize } from '../../src/drawing/image-helpers';
 import { PNG, makeDoc } from './helpers';
 
 describe('drawImage', () => {
@@ -26,6 +26,30 @@ describe('drawImage', () => {
     expect(drawImage(doc, 'missing', { x: 15, y: 30, width: 10, height: 5 })).toBe(35);
     expect(addImage).not.toHaveBeenCalled();
     expect(doc.warnings.some((warning) => warning.startsWith('Failed to draw image: '))).toBe(true);
+  });
+});
+
+describe('imageSize', () => {
+  it('gives the pixel size of an image, a registered name or data', () => {
+    const doc = makeDoc();
+    doc.registerImage('logo', PNG);
+    expect(imageSize(doc, PNG)).toEqual({ width: 1, height: 1 });
+    expect(imageSize(doc, 'logo')).toEqual(imageSize(doc, PNG));
+    expect(doc.warnings).toEqual([]);
+  });
+
+  it('reads the image once for the size and the drawing', () => {
+    const doc = makeDoc();
+    const properties = vi.spyOn(doc.doc, 'getImageProperties');
+    imageSize(doc, PNG);
+    drawImage(doc, PNG, { x: 10, y: 10, width: 5 });
+    expect(properties).toHaveBeenCalledTimes(1);
+  });
+
+  it('records a warning for an unreadable image and gives undefined', () => {
+    const doc = makeDoc();
+    expect(imageSize(doc, 'missing')).toBeUndefined();
+    expect(doc.warnings.some((warning) => warning.startsWith('Failed to read image: '))).toBe(true);
   });
 });
 

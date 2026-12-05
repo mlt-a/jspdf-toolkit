@@ -1,5 +1,6 @@
-import type { jsPDF } from 'jspdf';
+import type { Font, jsPDF } from 'jspdf';
 
+import { ASCENT_RATIO, DESCENT_RATIO } from '../core/constants';
 import type { FontFallbacks, FontStyle } from './types';
 
 /** Faces declared to fall back on purpose, by lowercase family name: what `resolveFace` takes to stay silent. */
@@ -41,9 +42,16 @@ function fontList(doc: jsPDF): Record<string, string[]> {
   return cache.list;
 }
 
+/** The registered family names of `doc`, built-in ones included. */
+export function fontFamilies(doc: jsPDF): string[] {
+  return Object.keys(fontList(doc));
+}
+
 function facesOf(doc: jsPDF, family: string): readonly string[] {
   const fonts = fontList(doc);
-  return fonts[family] ?? fonts[family.toLowerCase()] ?? [];
+  // Own keys only: a family named `constructor` is no registered one.
+  const own = (key: string) => (Object.hasOwn(fonts, key) ? fonts[key] : undefined);
+  return own(family) ?? own(family.toLowerCase()) ?? [];
 }
 
 /** Whether `family` has at least one registered face, built-in fonts included. */
@@ -82,4 +90,19 @@ export function resolveFace(
       : `Font family "${family}" has no ${style} face: drawn as ${resolved}`,
   );
   return resolved;
+}
+
+/**
+ * Ascent and descent of the `style` face of `family`, as shares of the font size. A font file publishes its own
+ * (jsPDF reads `ascender` and `decender` in thousandths of an em); a built-in font publishes none and takes the
+ * ratios of the built-in blocks. Pass a face that exists: see `resolveFace`.
+ */
+export function fontMetrics(doc: jsPDF, family: string, style: FontStyle): { ascent: number; descent: number } {
+  // jsPDF's `getFont` takes a family and a style; its typings omit them.
+  const getFont = doc.getFont as unknown as (this: jsPDF, family: string, style: string) => Font;
+  const { ascender, decender } = getFont.call(doc, family, style).metadata;
+  if (typeof ascender !== 'number' || typeof decender !== 'number') {
+    return { ascent: ASCENT_RATIO, descent: DESCENT_RATIO };
+  }
+  return { ascent: ascender / 1000, descent: Math.abs(decender) / 1000 };
 }

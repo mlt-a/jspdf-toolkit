@@ -486,10 +486,10 @@ export const CHART = {
 // === Line height ===
 
 /** Ratio from font size (pt) to visual ascent (mm). Empirical for Inter; close for Helvetica and other Latin fonts. */
-const ASCENT_RATIO = 0.72;
+export const ASCENT_RATIO = 0.72;
 
 /** Ratio from font size (pt) to the depth of descenders below the baseline: Helvetica 0.21 em, Inter 0.24 em. */
-const DESCENT_RATIO = 0.22;
+export const DESCENT_RATIO = 0.22;
 
 /**
  * The single line-height model: jsPDF advances multi-line text by `fontSize * lineHeightFactor` points,

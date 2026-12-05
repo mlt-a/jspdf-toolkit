@@ -300,6 +300,20 @@ export const DIRECT: PrimitiveCase[] = [
   primitive(
     drawTextBox,
     (fn, d) =>
+      fn(d, 'Centered in its box.\nTwo lines.', {
+        x: 20,
+        y: 40,
+        height: 30,
+        valign: 'middle',
+        font: { family: 'helvetica' },
+        size: 11,
+        color: 'primary',
+      }),
+    'height and valign, no width',
+  ),
+  primitive(
+    drawTextBox,
+    (fn, d) =>
       fn(d, LONG, {
         x: 20,
         y: 40,

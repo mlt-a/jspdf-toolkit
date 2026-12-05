@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { PT_TO_MM, ascentMm, descentMm, lineHeightMm } from '../../src/core/constants';
+import { ASCENT_RATIO, DESCENT_RATIO, PT_TO_MM, ascentMm, descentMm, lineHeightMm } from '../../src/core/constants';
 import { InvalidOptionError } from '../../src/core/errors';
 import type { TextBoxMeasureOptions, TextBoxOptions } from '../../src/drawing/text-box';
 import { drawTextBox, measureTextBox } from '../../src/drawing/text-box';
-import { LONG, makeDoc, recordTexts, sameColor, scanPage } from './helpers';
-
-const near = (a: number, b: number, digits = 3) => expect(a).toBeCloseTo(b, digits);
+import { trackedWidth } from '../../src/drawing/text-lines';
+import { INTER_FAMILY, interFonts } from '../../src/fonts/inter';
+import { fontMetrics } from '../../src/fonts/resolve';
+import { LONG, makeDoc, near, recordTexts, sameColor, scanPage, textOf } from './helpers';
 
 const FONT = { family: 'helvetica' };
 const BOX: TextBoxOptions = { x: 10, y: 20, width: 60, font: FONT, size: 12, lineHeight: 1.5 };
@@ -19,7 +20,7 @@ const textMarks = (doc: ReturnType<typeof makeDoc>) =>
 function widthOf(doc: ReturnType<typeof makeDoc>, value: string, size: number, style = 'normal', charSpace = 0) {
   doc.doc.setFont('helvetica', style);
   doc.doc.setFontSize(size);
-  return doc.doc.getTextWidth(value) + charSpace * (value.length - 1);
+  return trackedWidth(doc.doc, value, charSpace);
 }
 
 describe('drawTextBox', () => {
@@ -40,6 +41,15 @@ describe('drawTextBox', () => {
     drawTextBox(doc, 'Hello', { ...BOX, ascent: 1, descent: 0.25 });
     const size = 12 * PT_TO_MM;
     near(texts[0].y, 20 + (lineHeightMm(12, 1.5) - 1.25 * size) / 2 + size);
+  });
+
+  it('sets the baseline from the ascender and descender of the font file', () => {
+    const doc = makeDoc({ fonts: interFonts });
+    const texts = recordTexts(doc);
+    drawTextBox(doc, 'Hello', { ...BOX, font: { family: INTER_FAMILY } });
+    const { ascent, descent } = fontMetrics(doc.doc, INTER_FAMILY, 'normal');
+    const size = 12 * PT_TO_MM;
+    near(texts[0].y, 20 + (lineHeightMm(12, 1.5) - (ascent + descent) * size) / 2 + ascent * size);
   });
 
   it('steps one line height per line, and breaks at a line feed', () => {
@@ -148,25 +158,16 @@ describe('drawTextBox', () => {
   describe('alignment', () => {
     const text = 'Alpha beta';
 
-    it('sets a line from its left edge by default', () => {
+    it.each([
+      ['by default', undefined, 0],
+      ['left', 'left', 0],
+      ['center', 'center', 0.5],
+      ['right', 'right', 1],
+    ] as const)('sets a line from the box edge, letter spacing counted: %s', (_, align, share) => {
       const doc = makeDoc();
       const texts = recordTexts(doc);
-      drawTextBox(doc, text, BOX);
-      near(texts[0].x, 10);
-    });
-
-    it('centers a line in the box, letter spacing counted', () => {
-      const doc = makeDoc();
-      const texts = recordTexts(doc);
-      const { width } = drawTextBox(doc, text, { ...BOX, align: 'center', charSpace: 1 });
-      near(texts[0].x, 10 + (60 - width) / 2);
-    });
-
-    it('sets a line against the right edge, letter spacing counted', () => {
-      const doc = makeDoc();
-      const texts = recordTexts(doc);
-      const { width } = drawTextBox(doc, text, { ...BOX, align: 'right', charSpace: 1 });
-      near(texts[0].x + width, 70);
+      const { width } = drawTextBox(doc, text, { ...BOX, align, charSpace: 1 });
+      near(texts[0].x, 10 + (60 - width) * share);
     });
 
     it('aligns every line on its own width', () => {
@@ -196,6 +197,13 @@ describe('drawTextBox', () => {
       expect(ends.at(-1)!).toBeLessThan(69);
     });
 
+    it('reports the text of a justified line with its spaces', () => {
+      const doc = makeDoc();
+      const left = measureTextBox(doc, LONG, BOX);
+      const justified = measureTextBox(doc, LONG, { ...BOX, align: 'justify' });
+      expect(justified.lines).toEqual(left.lines);
+    });
+
     it('justifies lines of mixed faces and letter spacing, each word keeping its own face', () => {
       const doc = makeDoc();
       const texts = recordTexts(doc);
@@ -207,11 +215,11 @@ describe('drawTextBox', () => {
         markup: true,
       });
       expect(metrics.lineCount).toBeGreaterThan(1);
-      near(metrics.width, 50, 2);
+      near(metrics.width, 50);
       const marks = textMarks(doc);
       for (const mark of marks) near(mark.charSpace, 0.4 * PT_TO_MM);
-      expect(texts.find((call) => call.lines[0] === 'bold')!.fontStyle).toBe('bold');
-      expect(texts.find((call) => call.lines[0] === 'slanted')!.fontStyle).toBe('italic');
+      expect(textOf(texts, 'bold').fontStyle).toBe('bold');
+      expect(textOf(texts, 'slanted').fontStyle).toBe('italic');
       // The first line is stretched: no word sits at its natural place.
       expect(metrics.lines[0]).toContain('Aaa bold bbb');
     });
@@ -252,10 +260,22 @@ describe('drawTextBox', () => {
       expect(exact.lines).toEqual(['One', 'Two']);
     });
 
-    it('cuts at a line feed', () => {
+    it.each([
+      ['One\nTwo\nThree', ['One', 'Two…']],
+      ['a\nb\nc\nd', ['a', 'b', 'c…']],
+    ])('cuts at a line feed: %j', (value, expected) => {
       const doc = makeDoc();
-      const { lines } = measureTextBox(doc, 'One\nTwo\nThree', { ...BOX, maxLines: 2, ellipsis: true });
-      expect(lines).toEqual(['One', 'Two…']);
+      const { lines } = measureTextBox(doc, value, { ...BOX, maxLines: expected.length, ellipsis: true });
+      expect(lines).toEqual(expected);
+    });
+
+    it.each([
+      ['Paragraph one\n\nParagraph two', 1, ['Paragraph one…']],
+      ['A\n\n\nB', 2, ['A…']],
+    ])('keeps every letter before a blank line at the cut: %j', (value, maxLines, expected) => {
+      const doc = makeDoc();
+      const { lines } = measureTextBox(doc, value, { ...BOX, width: 100, maxLines, ellipsis: true });
+      expect(lines).toEqual(expected);
     });
 
     it('ends in an ellipsis alone when a single line leaves no room for a word', () => {
@@ -268,6 +288,12 @@ describe('drawTextBox', () => {
       });
       expect(lines).toHaveLength(1);
       expect(lines[0].endsWith('…')).toBe(true);
+    });
+
+    it('never takes more than maxLines, in a box narrower than the ellipsis', () => {
+      const doc = makeDoc();
+      const { lineCount } = measureTextBox(doc, 'Alpha beta gamma', { ...BOX, width: 3, maxLines: 1, ellipsis: true });
+      expect(lineCount).toBe(1);
     });
 
     it('cuts through the faces and spaces of a marked-up text, the ellipsis in the last face', () => {
@@ -307,6 +333,10 @@ describe('drawTextBox', () => {
       ['ellipsis', LONG, { maxLines: 3, ellipsis: true, markup: true }],
       ['serif', LONG, { font: { family: 'times', bold: true } }],
       ['empty', '', {}],
+      ['empty marked up', '', { markup: true }],
+      ['no width', 'One\nTwo three\n' + LONG, { width: undefined }],
+      ['no width, centered', 'One\nTwo three', { width: undefined, align: 'center', charSpace: 0.5 }],
+      ['no width, justified', 'One\nTwo three four\nFive', { width: undefined, align: 'justify', markup: true }],
     ];
 
     it.each(cases)('gives what drawTextBox draws: %s', (_, text, extra) => {
@@ -320,6 +350,12 @@ describe('drawTextBox', () => {
     it('takes no position and no color', () => {
       const options: TextBoxMeasureOptions = { width: 60, font: FONT, size: 12 };
       expect(measureTextBox(makeDoc(), 'One\nTwo', options).lineCount).toBe(2);
+    });
+
+    it('ignores the height and the vertical alignment of a box', () => {
+      const doc = makeDoc();
+      const options = { ...BOX, height: 80, valign: 'bottom' } as const;
+      expect(measureTextBox(doc, 'One\nTwo', options)).toEqual(measureTextBox(doc, 'One\nTwo', BOX));
     });
 
     it('draws nothing', () => {
@@ -337,14 +373,107 @@ describe('drawTextBox', () => {
     });
   });
 
-  it('measures and draws nothing for an empty text', () => {
-    const doc = makeDoc();
-    const texts = recordTexts(doc);
-    const empty = { height: 0, lineCount: 0, lines: [], width: 0 };
-    expect(drawTextBox(doc, '', BOX)).toEqual(empty);
-    expect(drawTextBox(doc, '', { ...BOX, markup: true })).toEqual(empty);
-    expect(measureTextBox(doc, '', BOX)).toEqual(empty);
-    expect(texts).toEqual([]);
+  describe('without a width', () => {
+    const font = { family: 'helvetica' };
+
+    it('breaks at line feeds only, and measures the widest line, letter spacing counted', () => {
+      const doc = makeDoc();
+      const first = 'The first line is much longer than any width a caller would have to guess';
+      const { lines, width, lineCount } = measureTextBox(doc, `${first}\nShort`, { font, size: 12, charSpace: 0.5 });
+      expect(lines).toEqual([first, 'Short']);
+      expect(lineCount).toBe(2);
+      near(width, widthOf(doc, first, 12, 'normal', 0.5 * PT_TO_MM));
+    });
+
+    it('does not wrap a marked-up text either', () => {
+      const doc = makeDoc();
+      const { lines } = measureTextBox(doc, 'Some **bold** words and *slanted* ones, ' + LONG, {
+        font,
+        size: 12,
+        markup: true,
+      });
+      expect(lines).toHaveLength(1);
+    });
+
+    it('measures a label as a box of its own width would', () => {
+      const doc = makeDoc();
+      const label = 'QUARTERLY REVIEW';
+      const free = measureTextBox(doc, label, { font, size: 7, charSpace: 1.2 });
+      const boxed = measureTextBox(doc, label, { font, size: 7, charSpace: 1.2, width: free.width + 0.01 });
+      expect(boxed.lines).toEqual(free.lines);
+      near(boxed.width, free.width);
+    });
+
+    it('aligns the lines within the widest one from x', () => {
+      const doc = makeDoc();
+      const texts = recordTexts(doc);
+      const { width } = drawTextBox(doc, 'Wider line here\nShort', { x: 10, y: 20, font, size: 12, align: 'right' });
+      near(texts[0].x + texts[0].widths[0], 10 + width);
+      near(texts[1].x + texts[1].widths[0], 10 + width);
+    });
+
+    it('stretches the justified lines to the widest one, the last of a paragraph apart', () => {
+      const doc = makeDoc();
+      const texts = recordTexts(doc);
+      const { width } = drawTextBox(doc, 'a b c d e f g h i j k l\nTwo words\nEnd', {
+        x: 10,
+        y: 20,
+        font,
+        size: 12,
+        align: 'justify',
+      });
+      // Every line but the last ends a paragraph or is followed by a line feed: nothing stretches.
+      const widest = Math.max(...texts.map((call) => call.x - 10 + call.widths[0]));
+      near(widest, width);
+    });
+
+    it('cuts at maxLines and ends in an ellipsis on the last line feed', () => {
+      const doc = makeDoc();
+      const { lines } = measureTextBox(doc, 'One\nTwo\nThree', { font, size: 12, maxLines: 2, ellipsis: true });
+      expect(lines).toEqual(['One', 'Two…']);
+    });
+  });
+
+  describe('height and valign', () => {
+    const lineHeight = lineHeightMm(12, 1.5);
+    const baseline = (lineHeight - (ascentMm(12) + descentMm(12))) / 2 + ascentMm(12);
+    const box = { ...BOX, height: 40 };
+
+    it.each([
+      ['top by default', undefined, 0],
+      ['top', 'top', 0],
+      ['middle', 'middle', 0.5],
+      ['bottom', 'bottom', 1],
+    ] as const)('places the block in its box: %s', (_, valign, share) => {
+      const doc = makeDoc();
+      const texts = recordTexts(doc);
+      const metrics = drawTextBox(doc, 'One\nTwo', { ...box, valign: valign });
+      const free = 40 - 2 * lineHeight;
+      near(texts[0].y, 20 + free * share + baseline);
+      near(texts[1].y - texts[0].y, lineHeight);
+      near(metrics.height, 2 * lineHeight);
+    });
+
+    it('lays the block out once, whatever the alignment', () => {
+      const doc = makeDoc();
+      const middle = drawTextBox(doc, LONG, { ...box, valign: 'middle', align: 'justify' });
+      const top = measureTextBox(doc, LONG, { ...BOX, align: 'justify' });
+      expect(middle).toEqual(top);
+    });
+
+    it('overflows the side it is not anchored to when the lines are taller than the box', () => {
+      const doc = makeDoc();
+      const texts = recordTexts(doc);
+      drawTextBox(doc, 'One\nTwo\nThree\nFour', { ...BOX, height: 2 * lineHeight, valign: 'bottom' });
+      near(texts[0].y, 20 - 2 * lineHeight + baseline);
+    });
+
+    it('moves nothing without a height', () => {
+      const doc = makeDoc();
+      const texts = recordTexts(doc);
+      drawTextBox(doc, 'One', BOX);
+      near(texts[0].y, 20 + baseline);
+    });
   });
 
   it('warns once per face a family lacks, and draws the closest one', () => {
@@ -370,5 +499,22 @@ describe('drawTextBox', () => {
       /Unknown drawTextBox font family "Nope".*helvetica/,
     );
     expect(() => measureTextBox(doc, 'x', { ...BOX, font: { family: 'Nope' } })).toThrow(InvalidOptionError);
+  });
+});
+
+describe('fontMetrics', () => {
+  it('reads the ascender and descender a font file publishes, as shares of the size', () => {
+    const doc = makeDoc({ fonts: interFonts });
+    for (const style of ['normal', 'bold', 'italic'] as const) {
+      const { ascent, descent } = fontMetrics(doc.doc, INTER_FAMILY, style);
+      near(ascent, 0.969);
+      near(descent, 0.241);
+    }
+  });
+
+  it('takes the ratios of the built-in blocks for a built-in font', () => {
+    const doc = makeDoc();
+    expect(fontMetrics(doc.doc, 'helvetica', 'bold')).toEqual({ ascent: ASCENT_RATIO, descent: DESCENT_RATIO });
+    expect(fontMetrics(doc.doc, 'Times', 'normal')).toEqual({ ascent: ASCENT_RATIO, descent: DESCENT_RATIO });
   });
 });
