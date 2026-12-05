@@ -22,6 +22,7 @@ import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/sha
 import { computeSignatureZoneHeight } from '../../src/drawing/signatures';
 import { drawSvgPath, parseSvgPath } from '../../src/drawing/svg-path';
 import { computeParagraphHeight, measureTextLevel, setTextStyle } from '../../src/drawing/text';
+import { drawTextBox, measureTextBox } from '../../src/drawing/text-box';
 import { fitWithEllipsis } from '../../src/drawing/text-lines';
 import { drawText, trackedTextWidth, wrapText } from '../../src/drawing/text-primitives';
 import { hasFontFace, setFont } from '../../src/drawing/text-style';
@@ -1818,6 +1819,51 @@ function listItemCases(name: string, call: WithOptions): Case[] {
 
 const LIST_ITEMS: Case[] = LIST_CALLS.flatMap(([name, call]) => listItemCases(name, call));
 
+// === Text boxes: position, width, font, size, spacing, limits ===
+
+const TEXT_BOX = { x: 10, y: 10, width: 50, font: { family: 'helvetica' }, size: 11 } as const;
+const MEASURE_BOX = { width: 50, font: { family: 'helvetica' }, size: 11 } as const;
+
+/** One option of a text box, on `drawTextBox` and on `measureTextBox`, each with a text and with none to set. */
+function boxOption(name: string, values: readonly unknown[], extra: (value: unknown) => object): Case[] {
+  const cases: Case[] = [];
+  for (const text of ['', 'Text']) {
+    const label = text === '' ? ', empty text' : '';
+    cases.push(
+      ...option(`drawTextBox ${name}${label}`, values, (d, v) =>
+        drawTextBox(d, text, { ...TEXT_BOX, ...extra(v) } as never),
+      ),
+      ...option(`measureTextBox ${name}${label}`, values, (d, v) =>
+        measureTextBox(d, text, { ...MEASURE_BOX, ...extra(v) } as never),
+      ),
+    );
+  }
+  return cases;
+}
+
+const TEXT_BOXES: Case[] = [
+  ...option('drawTextBox x', FINITE, (d, v) => drawTextBox(d, 'Text', { ...TEXT_BOX, x: v })),
+  ...option('drawTextBox y', FINITE, (d, v) => drawTextBox(d, 'Text', { ...TEXT_BOX, y: v })),
+  ...boxOption('width', SIZE, (width) => ({ width })),
+  ...boxOption('size', SIZE, (size) => ({ size })),
+  ...boxOption('lineHeight', SIZE, (lineHeight) => ({ lineHeight })),
+  ...boxOption('charSpace', FINITE, (charSpace) => ({ charSpace })),
+  ...boxOption('align', ['middle', 5, null], (align) => ({ align })),
+  ...boxOption('maxLines', [0, 1.5, -1, ...FINITE], (maxLines) => ({ maxLines })),
+  ...boxOption('ellipsis', NOT_FLAG, (ellipsis) => ({ ellipsis })),
+  ...boxOption('markup', NOT_FLAG, (markup) => ({ markup })),
+  ...boxOption('ascent', [-1, ...FINITE], (ascent) => ({ ascent })),
+  ...boxOption('descent', [-1, ...FINITE], (descent) => ({ descent })),
+  ...boxOption('font', NOT_OBJECT, (font) => ({ font })),
+  ...boxOption('font family', [...NOT_TEXT, '', 'Nope'], (family) => ({ font: { family } })),
+  ...boxOption('font bold', NOT_FLAG, (bold) => ({ font: { family: 'helvetica', bold } })),
+  ...boxOption('font italic', NOT_FLAG, (italic) => ({ font: { family: 'helvetica', italic } })),
+  ...option('drawTextBox text', NOT_TEXT, (d, v) => drawTextBox(d, v as never, TEXT_BOX)),
+  ...option('measureTextBox text', NOT_TEXT, (d, v) => measureTextBox(d, v as never, MEASURE_BOX)),
+  ...option('drawTextBox options', NOT_OPTIONS, (d, v) => drawTextBox(d, 'Text', v as never)),
+  ...option('measureTextBox options', NOT_OPTIONS, (d, v) => measureTextBox(d, 'Text', v as never)),
+];
+
 describe.each([
   ['spaces', SPACES],
   ['text widths', TEXT_WIDTHS],
@@ -1826,6 +1872,7 @@ describe.each([
   ['coordinates', COORDINATES],
   ['shapes', SHAPES],
   ['SVG paths', SVG_PATHS],
+  ['text boxes', TEXT_BOXES],
   ['logos and designed pages', LOGOS],
   ['structures: texts, rich blocks and lists', STRUCTURE_TEXTS],
   ['structures: fields, declarations, addresses, signatures, header columns', STRUCTURE_BLOCKS],
@@ -1884,6 +1931,7 @@ const COLOR_CALLS: [string, ColorCall][] = [
   ['drawArrow', (d, color) => drawArrow(d, { x1: 10, y1: 10, x2: 50, y2: 20, color })],
   ['drawSvgPath fill', (d, color) => drawSvgPath(d, 'M4 4 L20 4 L20 20 Z', { x: 10, y: 10, size: 12, fill: color })],
   ['drawSvgPath stroke', (d, color) => drawSvgPath(d, 'M4 4 L20 20', { x: 10, y: 10, size: 12, stroke: color })],
+  ['drawTextBox', (d, color) => drawTextBox(d, 'Text', { ...TEXT_BOX, color })],
   ['mixInk ink', (_d, color) => mixInk(color as never, '#FFFFFF', 0.5)],
   ['mixInk paper', (_d, color) => mixInk('#000000', color as never, 0.5)],
   ['closingNote', (d, color) => d.closingNote('Legal.', { color })],

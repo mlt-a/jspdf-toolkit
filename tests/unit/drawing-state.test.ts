@@ -17,6 +17,7 @@ import { drawImage } from '../../src/drawing/image-helpers';
 import { computeRichBlocksHeight, computeRichTextHeight } from '../../src/drawing/rich';
 import { computeSignatureZoneHeight } from '../../src/drawing/signatures';
 import { computeParagraphHeight, headingHeight, measureTextLevel, setTextStyle } from '../../src/drawing/text';
+import { measureTextBox } from '../../src/drawing/text-box';
 import * as publicApi from '../../src/index';
 import { parseRichText } from '../../src/text/markup';
 import {
@@ -57,6 +58,9 @@ const MEASURES: PrimitiveCase[] = [
   primitive(computeLineChartHeight, (fn, d) => fn(d, { xs: [1, 2], lines: [{ label: 'A', values: [1, 2] }] })),
   primitive(computeSignatureZoneHeight, (fn, d) => fn(d, [{ label: 'A', sublabel: 'B' }], { caption: 'C' })),
   primitive(measureHighlightedText, (fn, d) => fn(d, 'Total')),
+  primitive(measureTextBox, (fn, d) =>
+    fn(d, 'A **bold** text', { width: 50, font: { family: 'helvetica' }, size: 11, charSpace: 0.3, markup: true }),
+  ),
   primitive(measureTextLevel, (fn, d) => fn(d, 'h1')),
   primitive(headingHeight, (fn, d) => fn(d, LONG, { level: 'h2', number: '2.1', rule: true })),
 ];

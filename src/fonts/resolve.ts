@@ -46,6 +46,11 @@ function facesOf(doc: jsPDF, family: string): readonly string[] {
   return fonts[family] ?? fonts[family.toLowerCase()] ?? [];
 }
 
+/** Whether `family` has at least one registered face, built-in fonts included. */
+export function hasFamily(doc: jsPDF, family: string): boolean {
+  return facesOf(doc, family).length > 0;
+}
+
 /** Whether `family` has a registered `style` face, built-in fonts included: what `resolveFace` would not replace. */
 export function hasFace(doc: jsPDF, family: string, style: FontStyle): boolean {
   return facesOf(doc, family).includes(style);
