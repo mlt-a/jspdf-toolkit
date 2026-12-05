@@ -6,6 +6,7 @@ import { buildLetter } from './letter';
 import { buildRegistrationForm } from './registration-form';
 import { buildReport } from './report';
 import { buildShowcase } from './showcase';
+import { buildSlideDeck } from './slide-deck';
 import { buildStressTest } from './stress-test';
 
 /**
@@ -21,4 +22,5 @@ export const EXAMPLES = {
   contract: { label: 'Contract', build: buildContract },
   letter: { label: 'Letter', build: buildLetter },
   certificate: { label: 'Certificate', build: buildCertificate },
+  'slide-deck': { label: 'Slide Deck', build: buildSlideDeck },
 } satisfies Record<string, { label: string; build: () => PDFDocument }>;

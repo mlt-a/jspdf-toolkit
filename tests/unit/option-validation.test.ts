@@ -561,10 +561,12 @@ const SHAPES: Case[] = [
   ...option('drawCircle radius', SIZE, (d, v) => drawCircle(d, { ...CIRCLE, radius: v })),
   ...option('drawCircle lineWidth', SIZE, (d, v) => drawCircle(d, { ...CIRCLE, stroke: '#000000', lineWidth: v })),
   ...single('drawCircle without fill nor stroke', (d) => drawCircle(d, { cx: 30, cy: 30, radius: 5 })),
-  ...(['x1', 'y1', 'x2', 'y2'] as const).flatMap((key) => [
-    ...option(`drawLine ${key}`, FINITE, (d, v) => drawLine(d, { ...LINE, [key]: v })),
-    ...option(`drawArrow ${key}`, FINITE, (d, v) => drawArrow(d, { ...LINE, [key]: v })),
-  ]),
+  ...(['x1', 'y1', 'x2', 'y2'] as const).flatMap((key) =>
+    option(`drawLine ${key}`, FINITE, (d, v) => drawLine(d, { ...LINE, [key]: v })),
+  ),
+  ...(['x1', 'y1', 'x2', 'y2'] as const).flatMap((key) =>
+    option(`drawArrow ${key}`, FINITE, (d, v) => drawArrow(d, { ...LINE, [key]: v })),
+  ),
   ...option('drawLine lineWidth', SIZE, (d, v) => drawLine(d, { ...LINE, lineWidth: v })),
   ...option('drawLine cap', ['dotted', 5, null], (d, v) => drawLine(d, { ...LINE, cap: v as never })),
   ...option('drawLine dash', [[], [0, 0], [-1, 2], [Number.NaN], ['1'], 'x', null, 5], (d, v) =>

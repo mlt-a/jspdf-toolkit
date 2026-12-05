@@ -1,0 +1,79 @@
+properties title="Quarterly business review" subject="A slide deck drawn by coordinates" author="Northwind Ltd" keywords="slides, deck, shapes, text box"
+
+## page 1 (338.67 x 190.50 mm)
+fill   x=0.00 y=0.00 w=338.67 h=190.50 #f5f5f0 f
+fill   x=0.00 y=0.00 w=124.18 h=190.50 #1f3b5e f
+text   x=22.58 y=31.80 28pt #ffffff Inter-bold "Northwind"
+fill   x=22.58 y=39.48 w=16.93 h=0.71 #d49929 f
+text   x=22.58 y=147.00 15pt #ced4dc Inter-normal "Business consultancy"
+text   x=22.58 y=154.94 15pt #ced4dc Inter-normal "Registration 04517"
+text   x=22.58 y=162.88 15pt #ced4dc Inter-normal "Member of the Institute"
+fill   x=146.76 y=23.99 w=2.82 h=2.82 #1f3b5e f
+text   x=152.40 y=26.87 12pt #1d1c1a Inter-bold tracking=0.71 "INTERNAL REPORT"
+text   x=272.22 y=26.87 12pt #5e5b56 Inter-normal tracking=0.53 "REF. QR-2026-Q4"
+text   x=146.76 y=62.77 48pt #1d1c1a Inter-bold "Quarterly"
+text   x=146.76 y=81.06 48pt #1d1c1a Inter-bold "business review"
+fill   x=146.76 y=88.98 w=16.93 h=0.71 #d49929 f
+text   x=146.76 y=102.45 12pt #5e5b56 Inter-bold tracking=0.71 "PREPARED FOR"
+text   x=146.76 y=113.99 20pt #1d1c1a Inter-normal "The board of directors"
+text   x=146.76 y=129.12 12pt #5e5b56 Inter-bold tracking=0.71 "ISSUED ON"
+text   x=146.76 y=140.66 20pt #1d1c1a Inter-normal "December 4, 2026"
+
+## page 2 (338.67 x 190.50 mm)
+fill   x=0.00 y=0.00 w=338.67 h=190.50 #f5f5f0 f
+fill   x=0.00 y=0.00 w=4.23 h=190.50 #1f3b5e f
+fill   x=22.58 y=22.58 w=9.88 h=7.06 #1f3b5e f
+text   x=25.00 y=27.64 12pt #ffffff Inter-bold tracking=0.35 "01"
+text   x=35.28 y=28.28 12pt #1d1c1a Inter-bold tracking=0.71 "HOW WE WORK"
+text   x=22.58 y=43.09 28pt #1d1c1a Inter-bold "From the first call to the signed contract"
+fill   x=22.58 y=53.62 w=86.55 h=77.61 #e6e6e3 f
+text   x=29.63 y=64.97 12pt #5e5b56 Inter-bold tracking=0.71 "STEP 1"
+fill   x=86.55 y=60.68 w=15.52 h=15.52 #1f3b5e f
+stroke x=91.93 y=66.34 w=4.23 h=4.23 #ffffff line=0.40 S
+stroke x=95.55 y=69.96 w=1.14 h=1.14 #ffffff line=0.40 S
+text   x=29.63 y=90.05 20pt #1d1c1a Inter-bold "Listen"
+text   x=29.63 y=100.44 15pt #3b3936 Inter-normal "We start from your"
+text   x=78.13 y=100.44 15pt #3b3936 Inter-bold "goals"
+text   x=92.19 y=100.44 15pt #3b3936 Inter-normal ","
+text   x=29.63 y=108.37 15pt #3b3936 Inter-normal "not from our catalog: one"
+text   x=29.63 y=116.31 15pt #3b3936 Inter-normal "call, one page of notes."
+text   x=113.16 y=88.25 12pt #5e5b56 Inter-normal "then"
+stroke x=111.95 y=92.43 w=9.88 h=0.00 #1f3b5e line=0.35 S
+fill   x=121.83 y=91.72 w=1.41 h=1.41 #1f3b5e f
+fill   x=126.06 y=53.62 w=86.55 h=77.61 #e6e6e3 f
+text   x=133.11 y=64.97 12pt #5e5b56 Inter-bold tracking=0.71 "STEP 2"
+fill   x=190.03 y=60.68 w=15.52 h=15.52 #1f3b5e f
+stroke x=195.41 y=66.34 w=4.76 h=4.76 #ffffff line=0.40 S
+stroke x=199.38 y=67.93 w=0.00 h=2.12 #ffffff line=0.40 S
+stroke x=198.06 y=66.87 w=0.00 h=3.18 #ffffff line=0.40 S
+stroke x=196.73 y=69.25 w=0.00 h=0.79 #ffffff line=0.40 S
+text   x=133.11 y=90.05 20pt #1d1c1a Inter-bold "Analyze"
+text   x=133.11 y=100.44 15pt #3b3936 Inter-normal "Figures from the last"
+text   x=186.20 y=100.44 15pt #3b3936 Inter-italic "four"
+text   x=133.11 y=108.37 15pt #3b3936 Inter-italic "quarters"
+text   x=155.79 y=108.37 15pt #3b3936 Inter-normal "are compared with"
+text   x=133.11 y=116.31 15pt #3b3936 Inter-normal "the plan and with the"
+text   x=133.11 y=124.25 15pt #3b3936 Inter-normal "market."
+text   x=218.69 y=88.25 12pt #5e5b56 Inter-normal "so"
+stroke x=215.43 y=92.43 w=9.88 h=0.00 #1f3b5e line=0.35 S
+fill   x=225.31 y=91.72 w=1.41 h=1.41 #1f3b5e f
+fill   x=229.54 y=53.62 w=86.55 h=77.61 #1f3b5e f
+text   x=236.60 y=64.97 12pt #ced4dc Inter-bold tracking=0.71 "STEP 3"
+fill   x=293.51 y=60.68 w=15.52 h=15.52 #d49929 f
+stroke x=298.63 y=66.08 w=5.29 h=5.29 #1c1c1a line=0.40 S
+stroke x=300.48 y=68.19 w=1.59 h=1.06 #1c1c1a line=0.40 S
+text   x=236.60 y=90.05 20pt #ffffff Inter-bold "Decide"
+text   x=236.60 y=100.44 15pt #ced4dc Inter-normal "You receive"
+text   x=267.99 y=100.44 15pt #ced4dc Inter-bold "one"
+text   x=236.60 y=108.37 15pt #ced4dc Inter-bold "recommendation"
+text   x=280.69 y=108.37 15pt #ced4dc Inter-normal ", with the"
+text   x=236.60 y=116.31 15pt #ced4dc Inter-normal "reasons and the alternatives"
+text   x=236.60 y=124.25 15pt #ced4dc Inter-normal "we set aside."
+fill   x=22.58 y=139.70 w=1.41 h=9.88 #d49929 f
+text   x=31.04 y=147.20 20pt #1d1c1a Inter-normal "A good review is"
+text   x=88.72 y=147.20 20pt #1d1c1a Inter-italic "short"
+text   x=105.82 y=147.20 20pt #1d1c1a Inter-normal ". It says what changed, why it matters and"
+text   x=248.27 y=147.20 20pt #1d1c1a Inter-bold "what to do next"
+text   x=301.31 y=147.20 20pt #1d1c1a Inter-normal "."
+text   x=22.58 y=179.27 12pt #5e5b56 Inter-normal tracking=0.53 "NORTHWIND LTD · REG. 04517"
+text   x=257.32 y=179.27 12pt #5e5b56 Inter-normal tracking=0.53 "QUARTERLY REVIEW · 2"
