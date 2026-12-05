@@ -71,16 +71,9 @@ export type { ListItem, ListOptions, IconListOptions } from './drawing/lists';
 export type { CheckboxVariant, CheckboxOptions, InlineQuestionOptions } from './drawing/checkboxes';
 export type { Field, FieldLayout, FieldsOptions } from './drawing/fields';
 export type { InfoBoxOptions, InfoBoxCommon, SurfaceInfoBoxOptions, CalloutInfoBoxOptions } from './drawing/boxes';
-export type {
-  RectOptions,
-  CornerRadii,
-  CircleOptions,
-  LineOptions,
-  LineCap,
-  ArrowOptions,
-  ArrowHead,
-} from './drawing/shapes';
-export type { PathCommand, LineJoin, SvgPathOptions } from './drawing/svg-path';
+export type { RectOptions, CornerRadii, CircleOptions, LineOptions, ArrowOptions, ArrowHead } from './drawing/shapes';
+export type { LineCap, LineJoin } from './drawing/drawing-state';
+export type { PathCommand, SvgPathOptions } from './drawing/svg-path';
 export type { PanelOptions } from './drawing/panel';
 export type { DeclarationItem, DeclarationsBoxOptions } from './drawing/declarations';
 export type { AddressLine, AddressBlockOptions } from './drawing/address';

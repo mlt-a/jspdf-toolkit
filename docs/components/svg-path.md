@@ -41,7 +41,8 @@ square, to pass to `doc.endBlock`.
 
 ## Options
 
-`drawSvgPath(ctx, d, options)`: `d` is one path data string, or a list of them, drawn in turn.
+`drawSvgPath(ctx, d, options)`: `d` is one path data string, or a list of them, drawn in turn. It takes paths
+`parseSvgPath` has already read too (one list of commands, or a list of them): an icon drawn many times is read once.
 
 <!-- options: SvgPathOptions -->
 
@@ -84,7 +85,9 @@ const commands = parseSvgPath('M5 12a5 5 0 0 1 10 0');
 - **Throws** an `InvalidOptionError` before drawing for path data that is not a string, is empty, does not start with
   a moveto, holds an unknown command or a number or flag that is missing or malformed; for a coordinate, `size`,
   `lineWidth` or `viewBox` size that is not a finite number (above 0 for the last three), a `viewBox` that does not hold
-  four numbers, a `lineCap` or `lineJoin` that is none of the three. It throws an `InvalidColorError` for a color that
+  four numbers, a `lineCap` or `lineJoin` that is none of the three. Path data whose sums or arcs overflow (past
+  1e308) throws too, and so do commands already parsed that do not start with an `M`, hold an unknown `type` or a
+  number that is not finite. It throws an `InvalidColorError` for a color that
   is neither a palette token nor a hex color.
 - **Not clipped**: a path that leaves the `viewBox` leaves the square too. Nothing is clipped, by the square or by the
   page.

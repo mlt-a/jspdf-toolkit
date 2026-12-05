@@ -11,6 +11,7 @@ import {
   LOGO,
   HEADING_LEVELS,
   LINE_WIDTH,
+  SVG_PATH,
   TEXT_LEVELS,
   capitalMiddle,
   centerOnCapitals,
@@ -82,7 +83,9 @@ describe('the defaults the public JSDoc writes', () => {
     ['RectOptions.lineWidth, LineOptions.lineWidth, ArrowOptions.lineWidth', LINE_WIDTH.normal, 0.3],
     ['ArrowHead.length, in line widths', ARROW.headLength, 6],
     ['ArrowHead.width, in line widths', ARROW.headWidth, 5],
+    ['SvgPathOptions.viewBox', SVG_PATH.viewBox, [0, 0, 24, 24]],
+    ['SvgPathOptions.lineWidth, in viewBox units', SVG_PATH.lineWidth, 1],
   ])('%s', (_where, constant, written) => {
-    expect(constant).toBe(written);
+    expect(constant).toEqual(written);
   });
 });

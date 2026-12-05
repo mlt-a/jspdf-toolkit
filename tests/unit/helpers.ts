@@ -402,6 +402,18 @@ export const filledShapes = (doc: PDFDocument, page: number): FilledShape[] => s
  */
 export const strokedShapes = (doc: PDFDocument, page: number): StrokedShape[] => scanPage(doc, page).strokes;
 
+/** The marks the first page paints, by kind, in painting order: the shapes it fills, and the strokes it draws. */
+export function marksOf(doc: PDFDocument) {
+  const { shapes, marks } = scanPage(doc, 1);
+  return { fills: shapes, strokes: marks.filter((mark) => mark.kind === 'stroke') };
+}
+
+/** Expects two numbers to agree to the hundredth: a page is read back in points. */
+export const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 2);
+
+/** How many cubic segments the first page draws. */
+export const curves = (doc: PDFDocument) => (pageStream(doc, 1).match(/ c$/gm) ?? []).length;
+
 /** Whether two #rrggbb colors are the same one: the PDF color operators round to two decimals. */
 export const sameColor = (a: string, b: string) =>
   channels(a).every((level, i) => Math.abs(level - channels(b)[i]) <= 2);

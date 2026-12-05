@@ -594,11 +594,8 @@ const SVG_PATHS: Case[] = [
   ...option('drawSvgPath y', FINITE, (d, v) => drawSvgPath(d, PATH, { ...SVG, y: v })),
   ...option('drawSvgPath size', SIZE, (d, v) => drawSvgPath(d, PATH, { ...SVG, size: v })),
   ...option('drawSvgPath lineWidth', SIZE, (d, v) => drawSvgPath(d, PATH, { ...SVG, lineWidth: v })),
-  ...option('drawSvgPath lineCap', ['dotted', 5, null], (d, v) =>
-    drawSvgPath(d, PATH, { ...SVG, lineCap: v as never }),
-  ),
-  ...option('drawSvgPath lineJoin', ['dotted', 5, null], (d, v) =>
-    drawSvgPath(d, PATH, { ...SVG, lineJoin: v as never }),
+  ...(['lineCap', 'lineJoin'] as const).flatMap((name) =>
+    option(`drawSvgPath ${name}`, ['dotted', 5, null], (d, v) => drawSvgPath(d, PATH, { ...SVG, [name]: v as never })),
   ),
   ...option('drawSvgPath viewBox', [[], [0, 0, 24], [0, 0, 24, 24, 1], 'x', 5, null], (d, v) =>
     drawSvgPath(d, PATH, { ...SVG, viewBox: v as never }),
@@ -610,31 +607,31 @@ const SVG_PATHS: Case[] = [
       return drawSvgPath(d, PATH, { ...SVG, viewBox: viewBox as never });
     }),
   ),
-  ...option('drawSvgPath d', [5, null, {}, [], [5], ['M0 0', 'L'], 'L1 1', ''], (d, v) =>
-    drawSvgPath(d, v as never, SVG),
-  ),
-  ...single('drawSvgPath without fill nor stroke', (d) => drawSvgPath(d, PATH, { x: 10, y: 10, size: 12 })),
-  ...single('drawSvgPath options', (d) => drawSvgPath(d, PATH, null as never)),
   ...option(
-    'parseSvgPath d',
+    'drawSvgPath d',
     [
       5,
       null,
       {},
-      ['M0 0'],
-      '',
-      ' ',
+      [],
+      [5],
+      [null],
+      ['M0 0', 'L'],
+      ['M0 0', 5],
+      [[]],
       'L1 1',
-      'Z',
-      'M1',
-      'M1 1 X',
-      'M1 1 Z 2',
-      'M1 1 L',
-      'M1 1 L1e999 1',
-      'M0 0 A1 1 0 2 0 1 1',
+      '',
+      // Paths already parsed: a type, a number or a first command that is wrong.
+      [{ type: 'M', x: 0, y: 0 }, { type: 'Q' }],
+      [{ type: 'M', x: 0, y: Number.NaN }],
+      [{ type: 'L', x: 0, y: 0 }],
     ],
-    (_d, v) => parseSvgPath(v as never),
+    (d, v) => drawSvgPath(d, v as never, SVG),
   ),
+  ...single('drawSvgPath without fill nor stroke', (d) => drawSvgPath(d, PATH, { x: 10, y: 10, size: 12 })),
+  ...single('drawSvgPath options', (d) => drawSvgPath(d, PATH, null as never)),
+  // The table of svg-path.test.ts holds the syntax errors: one is enough here.
+  ...option('parseSvgPath d', [5, null, {}, ['M0 0'], 'L1 1'], (_d, v) => parseSvgPath(v as never)),
 ];
 
 // === Coordinate primitives: x, y, width, height ===

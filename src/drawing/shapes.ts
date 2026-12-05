@@ -1,5 +1,3 @@
-import type { jsPDF } from 'jspdf';
-
 import { ARROW, LINE_WIDTH } from '../core/constants';
 import type { DrawingContext } from '../core/context';
 import {
@@ -15,9 +13,11 @@ import {
   optionalLineWidth,
   optionalNumber,
 } from '../core/errors';
-import { resolveColor, resolveOptionalColor } from '../theme/colors';
+import { resolveOptionalColor } from '../theme/colors';
 import type { ColorInput } from '../theme/types';
 import { LINE_CAPS, type LineCap, withDrawingState, withStroke } from './drawing-state';
+import { handle, type Point } from './geometry';
+import { applyPaint, resolvePaint } from './paint';
 
 /** Corner radii (mm) of a rectangle. A corner left out is square. */
 export interface CornerRadii {
@@ -68,8 +68,6 @@ export interface CircleOptions extends ShapePaint {
   radius: number;
 }
 
-export { LINE_CAPS, type LineCap };
-
 /** Options of `drawLine`: end points in mm. */
 export interface LineOptions {
   /** Horizontal start (mm), from the left of the page. */
@@ -118,49 +116,6 @@ export interface ArrowOptions {
   double?: boolean;
 }
 
-type Mode = 'F' | 'S' | 'FD';
-
-interface Paint {
-  fill?: string;
-  stroke?: string;
-  lineWidth: number;
-}
-
-/** `value` as a hex color, or `undefined` when it is left out. */
-const optionalColor = (ctx: DrawingContext, value: ColorInput | undefined): string | undefined =>
-  value === undefined ? undefined : resolveColor(ctx.theme, value);
-
-/** The colors of a closed shape, resolved: at least one of `fill` and `stroke` is set, else an `InvalidOptionError`. */
-export function resolvePaintColors(
-  ctx: DrawingContext,
-  what: string,
-  options: Pick<ShapePaint, 'fill' | 'stroke'>,
-): Pick<Paint, 'fill' | 'stroke'> {
-  const fill = optionalColor(ctx, options.fill);
-  const stroke = optionalColor(ctx, options.stroke);
-  if (fill === undefined && stroke === undefined) {
-    throw new InvalidOptionError(`Invalid ${what} fill and stroke: both left out — must set at least one`);
-  }
-  return { fill, stroke };
-}
-
-/** The colors and line width of a closed shape, checked: at least one of `fill` and `stroke` is set. */
-function resolvePaint(ctx: DrawingContext, what: string, options: ShapePaint): Paint {
-  const lineWidth = optionalLineWidth(`${what} lineWidth (mm)`, options.lineWidth, LINE_WIDTH.normal);
-  return { ...resolvePaintColors(ctx, what, options), lineWidth };
-}
-
-/** Sets the colors `paint` asks for and returns the jsPDF paint style. The fill is set every time: text may have changed it. */
-export function applyPaint(doc: jsPDF, { fill, stroke, lineWidth }: Paint): Mode {
-  if (fill !== undefined) doc.setFillColor(fill);
-  if (stroke !== undefined) {
-    doc.setDrawColor(stroke);
-    doc.setLineWidth(lineWidth);
-  }
-  if (fill !== undefined && stroke !== undefined) return 'FD';
-  return fill === undefined ? 'S' : 'F';
-}
-
 type Radii = Required<CornerRadii>;
 
 /** The four radii, checked, and scaled down together when two of them are wider than the side they share (as CSS). */
@@ -186,7 +141,7 @@ function resolveRadii(what: string, width: number, height: number, radius: numbe
 }
 
 /** Distance of a Bézier control point from its end, as a share of the radius, for a quarter circle. */
-const KAPPA = (4 / 3) * (Math.SQRT2 - 1);
+const KAPPA = handle(Math.PI / 2);
 
 /** The outline of a rectangle with a radius of its own at each corner: the relative segments `jsPDF.lines` takes. */
 function roundedOutline(width: number, height: number, { tl, tr, br, bl }: Radii): number[][] {
@@ -292,7 +247,6 @@ export function drawLine(ctx: DrawingContext, options: LineOptions): number {
   return Math.max(from.y, to.y);
 }
 
-type Point = { x: number; y: number };
 type Triangle = [x1: number, y1: number, x2: number, y2: number, x3: number, y3: number];
 
 /**

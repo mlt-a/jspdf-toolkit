@@ -1,17 +1,20 @@
+import { SVG_PATH } from '../core/constants';
 import type { DrawingContext } from '../core/context';
 import {
   InvalidOptionError,
   POSITIVE,
   checkedArray,
+  checkedChoice,
   checkedNumber,
   checkedObject,
   checkedText,
   optionalChoice,
-  optionalNumber,
+  optionalLineWidth,
 } from '../core/errors';
 import type { ColorInput } from '../theme/types';
-import { LINE_CAPS, type LineCap, withDrawingState } from './drawing-state';
-import { applyPaint, resolvePaintColors } from './shapes';
+import { LINE_CAPS, LINE_JOINS, type LineCap, type LineJoin, withDrawingState } from './drawing-state';
+import { handle, type Point } from './geometry';
+import { applyPaint, resolvePaintColors, type Mode } from './paint';
 
 /**
  * One step of a path, in absolute coordinates. `parseSvgPath` reduces every SVG command to these four: `H` and `V`
@@ -55,11 +58,6 @@ export type PathCommand =
       type: 'Z';
     };
 
-/** How two segments of a stroke are joined: pointed, rounded or cut flat. */
-export type LineJoin = 'miter' | 'round' | 'bevel';
-
-const LINE_JOINS = ['miter', 'round', 'bevel'] as const satisfies readonly LineJoin[];
-
 /** Options of `drawSvgPath`: the square it is drawn in, in mm, and how the path is painted. */
 export interface SvgPathOptions {
   /** Left edge (mm) of the square, from the left of the page. */
@@ -85,44 +83,59 @@ export interface SvgPathOptions {
   lineJoin?: LineJoin;
 }
 
-/** How many numbers one group of arguments of each command holds. `z` takes none. */
-const ARITY = new Map([
-  ['m', 2],
-  ['l', 2],
-  ['h', 1],
-  ['v', 1],
-  ['c', 6],
-  ['s', 4],
-  ['q', 4],
-  ['t', 2],
-  ['a', 7],
-  ['z', 0],
-]);
+/** The command letters of the SVG grammar, lower case. */
+const COMMANDS = 'mlhvcsqtaz';
 
+/** A number as SVG writes it; sticky, so it is read at `lastIndex`. */
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y;
+const SEPARATOR = /[\s,]/;
+const NUMBER_START = /[-+.\d]/;
 
-interface Point {
-  x: number;
-  y: number;
+/** The origin of absolute coordinates; a relative command is measured from the current point instead. */
+const ORIGIN: Readonly<Point> = Object.freeze({ x: 0, y: 0 });
+
+/** The cubic curve from the current point to `to`, with control points `c1` and `c2`. */
+const cubicTo = (c1: Point, c2: Point, to: Point): PathCommand => ({
+  type: 'C',
+  x1: c1.x,
+  y1: c1.y,
+  x2: c2.x,
+  y2: c2.y,
+  x: to.x,
+  y: to.y,
+});
+
+/** The point two thirds of the way from `from` to `to`: where a quadratic's control point sits for a cubic. */
+const twoThirds = (from: Point, to: Point): Point => ({
+  x: from.x + (2 / 3) * (to.x - from.x),
+  y: from.y + (2 / 3) * (to.y - from.y),
+});
+
+/** An elliptical arc, as the flags and radii of an SVG `A` command give it. */
+interface Arc {
+  rx: number;
+  ry: number;
+  /** Rotation of the ellipse, in degrees. */
+  rotation: number;
+  /** Takes the larger of the two arcs. */
+  large: boolean;
+  /** Turns clockwise on the page. */
+  sweep: boolean;
 }
 
-/** How far a cubic's control point stands from its end, as a multiple of the radius, for an arc of `delta` radians. */
-const handle = (delta: number) => (4 / 3) * Math.tan(delta / 4);
-
 /**
- * The cubic segments of an elliptical arc from (`x1`, `y1`) to (`x2`, `y2`), as the SVG specification defines it
+ * Adds to `commands` the cubic segments of the elliptical `arc` from `from` to `to`, as the SVG specification defines it
  * (implementation notes, F.6.5 and F.6.6): radii taken as absolute values and enlarged when too small, a line for a
  * radius of 0, nothing for two equal end points. Each segment covers a quarter turn at most.
  */
-function arcToCubics(
-  from: Point,
-  [rx0, ry0, rotation, large, sweep]: [number, number, number, boolean, boolean],
-  to: Point,
-): PathCommand[] {
-  if (from.x === to.x && from.y === to.y) return [];
+function arcTo(commands: PathCommand[], from: Point, { rx: rx0, ry: ry0, rotation, large, sweep }: Arc, to: Point) {
+  if (from.x === to.x && from.y === to.y) return;
   let rx = Math.abs(rx0);
   let ry = Math.abs(ry0);
-  if (rx === 0 || ry === 0) return [{ type: 'L', x: to.x, y: to.y }];
+  if (rx === 0 || ry === 0) {
+    commands.push({ type: 'L', x: to.x, y: to.y });
+    return;
+  }
 
   const phi = (rotation * Math.PI) / 180;
   const [cos, sin] = [Math.cos(phi), Math.sin(phi)];
@@ -150,7 +163,9 @@ function arcToCubics(
   if (!sweep && span > 0) span -= 2 * Math.PI;
   if (sweep && span < 0) span += 2 * Math.PI;
 
-  const count = Math.max(1, Math.ceil(Math.abs(span) / (Math.PI / 2) - 1e-9));
+  // A span that is not a number (radii too large to square) still yields one segment, which the caller rejects.
+  const turns = Math.ceil(Math.abs(span) / (Math.PI / 2) - 1e-9);
+  const count = turns >= 1 ? turns : 1;
   const delta = span / count;
   const k = handle(delta);
   /** The point of the ellipse that (`px`, `py`) is on the unit circle. */
@@ -158,17 +173,14 @@ function arcToCubics(
     x: cx + rx * cos * px - ry * sin * py,
     y: cy + rx * sin * px + ry * cos * py,
   });
-  const commands: PathCommand[] = [];
   for (let i = 0; i < count; i++) {
     const a = start + i * delta;
     const b = a + delta;
     const c1 = onEllipse(Math.cos(a) - k * Math.sin(a), Math.sin(a) + k * Math.cos(a));
     const c2 = onEllipse(Math.cos(b) + k * Math.sin(b), Math.sin(b) - k * Math.cos(b));
     // The last segment ends on the given point, not on its rounded twin.
-    const stop = i === count - 1 ? to : onEllipse(Math.cos(b), Math.sin(b));
-    commands.push({ type: 'C', x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y, x: stop.x, y: stop.y });
+    commands.push(cubicTo(c1, c2, i === count - 1 ? to : onEllipse(Math.cos(b), Math.sin(b))));
   }
-  return commands;
 }
 
 /** Reads the path data `d` as `PathCommand`s. `what` names `d` in an error. */
@@ -180,7 +192,7 @@ function parsePath(what: string, d: string): PathCommand[] {
     throw new InvalidOptionError(`Invalid ${what}: ${JSON.stringify(d.slice(at, at + 12))} at ${at} — must be ${rule}`);
   };
   const skip = () => {
-    while (at < d.length && /[\s,]/.test(d[at])) at++;
+    while (at < d.length && SEPARATOR.test(d[at])) at++;
   };
   const number = (): number => {
     skip();
@@ -200,83 +212,86 @@ function parsePath(what: string, d: string): PathCommand[] {
   };
   const moreNumbers = () => {
     skip();
-    return at < d.length && /[-+.\d]/.test(d[at]);
+    return at < d.length && NUMBER_START.test(d[at]);
   };
 
-  // The current point, the start of the subpath, and the control point a following S or T reflects.
-  let cur: Point = { x: 0, y: 0 };
-  let start: Point = cur;
-  let cubic: Point | null = null;
-  let quad: Point | null = null;
+  // The current point, the start of the subpath, and whether the command being read is relative to the current point.
+  let cur: Point = ORIGIN;
+  let start: Point = ORIGIN;
+  let relative = false;
+  // The last control point of a curve, and the command that drew it: S and T reflect it after a C or S, a Q or T.
+  let control: Point = ORIGIN;
+  let previous = '';
+  const base = (): Point => (relative ? cur : ORIGIN);
+  const point = (): Point => ({ x: base().x + number(), y: base().y + number() });
+  const reflect = (after: string): Point =>
+    after.includes(previous) ? { x: 2 * cur.x - control.x, y: 2 * cur.y - control.y } : cur;
 
   skip();
+  if (d[at]?.toLowerCase() !== 'm') fail('a path that starts with M or m');
   while (at < d.length) {
     const letter = d[at];
-    const lower = letter.toLowerCase();
-    const arity = ARITY.get(lower);
-    if (arity === undefined) fail('a command letter: M, L, H, V, C, S, Q, T, A or Z');
-    if (commands.length === 0 && lower !== 'm') fail('a path that starts with M or m');
+    // What follows the first pair of a moveto are linetos.
+    let op = letter.toLowerCase();
+    if (!COMMANDS.includes(op)) fail('a command letter: M, L, H, V, C, S, Q, T, A or Z');
     at++;
-    if (arity === 0) {
+    relative = letter === op;
+    if (op === 'z') {
       commands.push({ type: 'Z' });
       cur = start;
-      cubic = quad = null;
+      previous = op;
       skip();
       continue;
     }
-    const relative = letter === lower;
-    // What follows the first pair of a moveto are linetos.
-    let op = lower;
     do {
-      const origin = relative ? cur : { x: 0, y: 0 };
-      const point = (): Point => ({ x: origin.x + number(), y: origin.y + number() });
-      const reflect = (control: Point | null): Point =>
-        control === null ? cur : { x: 2 * cur.x - control.x, y: 2 * cur.y - control.y };
-      const lastCubic: Point | null = cubic;
-      const lastQuad: Point | null = quad;
-      cubic = quad = null;
       let next: Point;
-      if (op === 'm' || op === 'l') {
-        next = point();
-        commands.push({ type: op === 'm' ? 'M' : 'L', ...next });
-        if (op === 'm') start = next;
-      } else if (op === 'h') {
-        next = { x: origin.x + number(), y: cur.y };
-        commands.push({ type: 'L', ...next });
-      } else if (op === 'v') {
-        next = { x: cur.x, y: origin.y + number() };
-        commands.push({ type: 'L', ...next });
-      } else if (op === 'c' || op === 's') {
-        const c1 = op === 'c' ? point() : reflect(lastCubic);
-        const c2 = point();
-        next = point();
-        commands.push({ type: 'C', x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y, ...next });
-        cubic = c2;
-      } else if (op === 'q' || op === 't') {
-        const control: Point = op === 'q' ? point() : reflect(lastQuad);
-        next = point();
-        // The cubic with the same curve: its control points are two thirds of the way from each end to the control.
-        commands.push({
-          type: 'C',
-          x1: cur.x + (2 / 3) * (control.x - cur.x),
-          y1: cur.y + (2 / 3) * (control.y - cur.y),
-          x2: next.x + (2 / 3) * (control.x - next.x),
-          y2: next.y + (2 / 3) * (control.y - next.y),
-          ...next,
-        });
-        quad = control;
-      } else {
-        const radii: [number, number, number] = [number(), number(), number()];
-        const large = flag();
-        const sweep = flag();
-        next = point();
-        commands.push(...arcToCubics(cur, [...radii, large, sweep], next));
+      switch (op) {
+        case 'm':
+        case 'l':
+          next = point();
+          commands.push({ type: op === 'm' ? 'M' : 'L', ...next });
+          if (op === 'm') start = next;
+          break;
+        case 'h':
+          next = { x: base().x + number(), y: cur.y };
+          commands.push({ type: 'L', ...next });
+          break;
+        case 'v':
+          next = { x: cur.x, y: base().y + number() };
+          commands.push({ type: 'L', ...next });
+          break;
+        case 'c':
+        case 's': {
+          const c1 = op === 'c' ? point() : reflect('cs');
+          control = point();
+          next = point();
+          commands.push(cubicTo(c1, control, next));
+          break;
+        }
+        case 'q':
+        case 't': {
+          control = op === 'q' ? point() : reflect('qt');
+          next = point();
+          // The cubic with the same curve: its control points are two thirds of the way from each end to the control.
+          commands.push(cubicTo(twoThirds(cur, control), twoThirds(next, control), next));
+          break;
+        }
+        default: {
+          const arc: Arc = { rx: number(), ry: number(), rotation: number(), large: flag(), sweep: flag() };
+          next = point();
+          arcTo(commands, cur, arc, next);
+        }
       }
       cur = next;
+      previous = op;
       if (op === 'm') op = 'l';
     } while (moreNumbers());
   }
-  if (commands.length === 0) fail('a path that starts with M or m');
+  // A sum or an arc can overflow though every number read is finite: the PDF would hold "Infinity" or "NaN".
+  const finite = commands.every((command) =>
+    FIELDS[command.type].every((key) => Number.isFinite((command as unknown as Record<string, number>)[key])),
+  );
+  if (!finite) throw new InvalidOptionError(`Invalid ${what}: a coordinate out of range — must be a finite number`);
   return commands;
 }
 
@@ -299,9 +314,50 @@ export function parseSvgPath(d: string): PathCommand[] {
   return parsePath('parseSvgPath d', d);
 }
 
+/** The numbers each type of command holds, besides its `type`. */
+const FIELDS = {
+  M: ['x', 'y'],
+  L: ['x', 'y'],
+  C: ['x1', 'y1', 'x2', 'y2', 'x', 'y'],
+  Z: [],
+} as const satisfies Record<PathCommand['type'], readonly string[]>;
+const COMMAND_TYPES = Object.keys(FIELDS) as PathCommand['type'][];
+
+/** A path already parsed, checked: commands with finite numbers, the first one an `M`. */
+function checkedCommands(what: string, commands: readonly PathCommand[]): readonly PathCommand[] {
+  checkedArray(what, commands);
+  commands.forEach((command, index) => {
+    const name = `${what}[${index}]`;
+    checkedObject(name, command);
+    const type = checkedChoice(`${name} type`, command.type, COMMAND_TYPES);
+    for (const key of FIELDS[type])
+      checkedNumber(`${name} ${key}`, (command as unknown as Record<string, number>)[key]);
+  });
+  if (commands[0]?.type !== 'M') {
+    const found = commands.length === 0 ? 'an empty array' : `a first command of type ${commands[0].type}`;
+    throw new InvalidOptionError(`Invalid ${what}: ${found} — must be a path that starts with an M command`);
+  }
+  return commands;
+}
+
+/** `d` as a list of paths, each as commands: path data read, commands checked, before anything is drawn. */
+function resolvePaths(what: string, d: Parameters<typeof drawSvgPath>[1]): readonly (readonly PathCommand[])[] {
+  const list: readonly unknown[] = typeof d === 'string' ? [d] : checkedArray(what, d);
+  if (list.length === 0) {
+    throw new InvalidOptionError(`Invalid ${what}: an empty array — must hold at least one path`);
+  }
+  // Commands are objects: a list that starts with a string or a list is several paths, else it is one parsed path.
+  const paths = typeof list[0] === 'string' || Array.isArray(list[0]) ? list : [list];
+  return paths.map((path, index) =>
+    typeof path === 'string'
+      ? parsePath(`${what}[${index}]`, path)
+      : checkedCommands(`${what}[${index}]`, path as readonly PathCommand[]),
+  );
+}
+
 /** The viewBox checked: four numbers, the size above 0. */
-function checkedViewBox(what: string, viewBox: SvgPathOptions['viewBox']): [number, number, number, number] {
-  if (viewBox === undefined) return [0, 0, 24, 24];
+function checkedViewBox(what: string, viewBox: SvgPathOptions['viewBox']): readonly [number, number, number, number] {
+  if (viewBox === undefined) return SVG_PATH.viewBox;
   checkedArray(what, viewBox);
   if (viewBox.length !== 4) {
     throw new InvalidOptionError(`Invalid ${what}: ${viewBox.length} values — must be [minX, minY, width, height]`);
@@ -314,45 +370,45 @@ function checkedViewBox(what: string, viewBox: SvgPathOptions['viewBox']): [numb
   ];
 }
 
+/** The jsPDF call that paints the path built so far, for each paint style. */
+const PAINT = { F: 'fill', S: 'stroke', FD: 'fillStroke' } as const satisfies Record<Mode, string>;
+
 /**
- * Draws SVG paths in a square of `size` mm: one path data string, or several (the `<path>` elements of an icon). The
- * `viewBox` is fitted to the square, so an icon drawn for 24 units is scaled to any size. Each path is filled with
+ * Draws SVG paths in a square of `size` mm: one path data string, several (the `<path>` elements of an icon), or paths
+ * `parseSvgPath` has already read (one list of commands, or a list of them), so an icon drawn many times is parsed once.
+ * The `viewBox` is fitted to the square, so an icon drawn for 24 units is scaled to any size. Each path is filled with
  * `fill` and outlined with `stroke`: set at least one, else it throws an `InvalidOptionError`. `lineWidth` is in units
  * of the `viewBox`, so the outline scales with the icon. Nothing is clipped to the square. Returns the Y under it.
  *
  * @example
  * ```ts
- * import { drawSvgPath } from '@mlt-a/jspdf-toolkit';
+ * import { drawSvgPath, parseSvgPath } from '@mlt-a/jspdf-toolkit';
  *
  * const y = doc.getYPos();
  * // A Lucide icon, 24 units wide, stroked 1.5 units.
- * drawSvgPath(doc, ['M20 6 9 17l-5-5'], {
- *   x: doc.margins.left,
- *   y,
- *   size: 8,
- *   stroke: 'primary',
- *   lineWidth: 1.5,
- *   lineCap: 'round',
- *   lineJoin: 'round',
- * });
+ * const check = parseSvgPath('M20 6 9 17l-5-5');
+ * const style = { size: 8, stroke: 'primary', lineWidth: 1.5, lineCap: 'round', lineJoin: 'round' } as const;
+ * // Parsed once, drawn twice.
+ * drawSvgPath(doc, check, { ...style, x: doc.margins.left, y });
+ * drawSvgPath(doc, check, { ...style, x: doc.margins.left + 12, y });
  * ```
  */
-export function drawSvgPath(ctx: DrawingContext, d: string | string[], options: SvgPathOptions): number {
+export function drawSvgPath(
+  ctx: DrawingContext,
+  d: string | readonly PathCommand[] | readonly (string | readonly PathCommand[])[],
+  options: SvgPathOptions,
+): number {
   const what = 'drawSvgPath';
   checkedObject(what, options);
   const x = checkedNumber(`${what} x (mm)`, options.x);
   const y = checkedNumber(`${what} y (mm)`, options.y);
   const size = checkedNumber(`${what} size (mm)`, options.size, POSITIVE);
   const [minX, minY, width, height] = checkedViewBox(`${what} viewBox`, options.viewBox);
-  const lineWidth = optionalNumber(`${what} lineWidth`, options.lineWidth, POSITIVE) ?? 1;
+  const lineWidth = optionalLineWidth(`${what} lineWidth`, options.lineWidth, SVG_PATH.lineWidth);
   const cap = optionalChoice(`${what} lineCap`, options.lineCap, LINE_CAPS) ?? 'butt';
   const join = optionalChoice(`${what} lineJoin`, options.lineJoin, LINE_JOINS) ?? 'miter';
   const colors = resolvePaintColors(ctx, what, options);
-  const data = typeof d === 'string' ? [d] : checkedArray(`${what} d`, d);
-  if (data.length === 0) {
-    throw new InvalidOptionError(`Invalid ${what} d: an empty array — must hold at least one path`);
-  }
-  const paths = data.map((path, index) => parsePath(`${what} d[${index}]`, path));
+  const paths = resolvePaths(`${what} d`, d);
 
   // One uniform scale for both axes, the view box centered in the square (SVG's xMidYMid meet).
   const scale = size / Math.max(width, height);
@@ -363,11 +419,7 @@ export function drawSvgPath(ctx: DrawingContext, d: string | string[], options: 
 
   return withDrawingState(ctx, () => {
     const { doc } = ctx;
-    const mode = applyPaint(doc, { ...colors, lineWidth: lineWidth * scale });
-    if (colors.stroke !== undefined) {
-      doc.setLineCap(cap);
-      doc.setLineJoin(join);
-    }
+    const mode = applyPaint(doc, { ...colors, lineWidth: lineWidth * scale, cap, join });
     for (const commands of paths) {
       for (const command of commands) {
         if (command.type === 'M') doc.moveTo(px(command.x), py(command.y));
@@ -376,9 +428,7 @@ export function drawSvgPath(ctx: DrawingContext, d: string | string[], options: 
           doc.curveTo(px(command.x1), py(command.y1), px(command.x2), py(command.y2), px(command.x), py(command.y));
         } else doc.close();
       }
-      if (mode === 'F') doc.fill();
-      else if (mode === 'S') doc.stroke();
-      else doc.fillStroke();
+      doc[PAINT[mode]]();
     }
     return y + size;
   });

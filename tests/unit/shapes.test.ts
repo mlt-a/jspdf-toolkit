@@ -2,20 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ARROW, LINE_WIDTH } from '../../src/core/constants';
 import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
-import { expectRejectedBeforeDrawing, filledShapes, makeDoc, pageStream, sameColor, scanPage } from './helpers';
-
-/** The marks a page paints, by kind, in painting order. */
-function marksOf(doc: ReturnType<typeof makeDoc>) {
-  return {
-    fills: filledShapes(doc, 1),
-    strokes: scanPage(doc, 1).marks.filter((mark) => mark.kind === 'stroke'),
-  };
-}
-
-/** The cubic segments a page draws: one per rounded corner. */
-const curves = (doc: ReturnType<typeof makeDoc>) => (pageStream(doc, 1).match(/ c$/gm) ?? []).length;
-
-const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 2);
+import { curves, expectRejectedBeforeDrawing, makeDoc, marksOf, near, sameColor } from './helpers';
 
 /** The box a mark covers, to the hundredth of a millimeter: the page is read back in points. */
 function expectBox(
