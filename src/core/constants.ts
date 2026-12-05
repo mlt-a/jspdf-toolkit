@@ -162,6 +162,13 @@ export const ARROW = {
   headWidth: 5,
 } as const;
 
+export const SVG_PATH = {
+  /** The box an icon of 24 units is drawn in, `[minX, minY, width, height]`. */
+  viewBox: [0, 0, 24, 24],
+  /** Width of the outline, in units of the `viewBox`. */
+  lineWidth: 1,
+} as const;
+
 // === Lists ===
 
 export const LIST = {

@@ -22,8 +22,9 @@ All notable changes to this project are documented here. The format follows
     (`PathCommand`). An arc becomes cubic curves, one per quarter turn at most, as the SVG specification defines it:
     radii enlarged when too small, a line for a radius of 0, nothing for equal end points.
   - `drawSvgPath` takes one path or a list (the paths of an icon), a `viewBox` (default `[0, 0, 24, 24]`, centered in
-    the square), a `fill` and a `stroke`, a `lineWidth` in `viewBox` units, a `lineCap` and a `lineJoin`. Path data that
-    is malformed throws an `InvalidOptionError` before anything is drawn.
+    the square), a `fill` and a `stroke`, a `lineWidth` in `viewBox` units, a `lineCap` and a `lineJoin`. It also takes
+    paths `parseSvgPath` has read, so an icon drawn many times is read once. Path data that is malformed throws an
+    `InvalidOptionError` before anything is drawn.
   - New types `SvgPathOptions`, `PathCommand` and `LineJoin`.
 - `drawTextBox` and `measureTextBox`: text set at a position and measured with the same numbers, for layouts placed by
   coordinates (a slide, a card).

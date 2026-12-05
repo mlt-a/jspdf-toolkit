@@ -10,6 +10,12 @@ export type LineCap = 'butt' | 'round' | 'square';
 /** The caps a line takes, for the options that name one. */
 export const LINE_CAPS = ['butt', 'round', 'square'] as const satisfies readonly LineCap[];
 
+/** How two segments of a stroke are joined: pointed, rounded or cut flat. */
+export type LineJoin = 'miter' | 'round' | 'bevel';
+
+/** The joins a stroke takes, for the options that name one. */
+export const LINE_JOINS = ['miter', 'round', 'bevel'] as const satisfies readonly LineJoin[];
+
 /**
  * Read back, a jsPDF color is rounded down to a whole level but written rounded to three decimals: a fifth of a level
  * is added so it comes back on the same level, capped at 255 (an operand over 1 is not valid PDF).
