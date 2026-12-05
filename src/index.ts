@@ -132,6 +132,14 @@ export type { ClosingNoteOptions } from './page/closing-note';
 export { setTextStyle, measureTextLevel, computeParagraphHeight } from './drawing/text';
 export { hasFontFace, setFont } from './drawing/text-style';
 export { drawText, wrapText, trackedTextWidth } from './drawing/text-primitives';
+export { drawTextBox, measureTextBox } from './drawing/text-box';
+export type {
+  TextBoxAlign,
+  TextBoxFont,
+  TextBoxMeasureOptions,
+  TextBoxMetrics,
+  TextBoxOptions,
+} from './drawing/text-box';
 export type { DrawTextOptions } from './drawing/text-lines';
 export { fitWithEllipsis } from './drawing/text-lines';
 export { withDrawingState } from './drawing/drawing-state';

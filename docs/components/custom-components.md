@@ -133,6 +133,9 @@ Exported for custom code:
   `computeDeclarationsBoxHeight`, `computeSignatureZoneHeight`.
 - **Shapes** in free colors, placed by coordinates: `drawRect`, `drawCircle`, `drawLine` and `drawArrow` (see
   [shapes](shapes.md)), and `drawSvgPath` and `parseSvgPath` for SVG path data (see [vector paths](svg-path.md)).
+- **Text boxes**: `drawTextBox(ctx, text, { x, y, width, font, size, … })` and `measureTextBox(ctx, text, options)`: text at a
+  position in any registered family, with inline emphasis and a limit of lines, measured exactly as it is drawn (see
+  [text boxes](text-box.md)).
 - **Charts**: `computeDonutChartHeight`, `computeStackedBarHeight`, `computeColumnChartHeight`,
   `computeLineChartHeight`.
 - **Pills, icons and images**: `drawHighlightedText(ctx, text, { x, y, … })`, `measureHighlightedText`,

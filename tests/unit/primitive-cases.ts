@@ -6,6 +6,7 @@ import { drawIconWithText } from '../../src/drawing/icons';
 import { drawImage } from '../../src/drawing/image-helpers';
 import { drawArrow, drawCircle, drawLine, drawRect } from '../../src/drawing/shapes';
 import { drawSvgPath } from '../../src/drawing/svg-path';
+import { drawTextBox } from '../../src/drawing/text-box';
 import { drawText } from '../../src/drawing/text-primitives';
 import { parseRichText } from '../../src/text/markup';
 import { createTheme } from '../../src/theme/defaults';
@@ -283,6 +284,33 @@ export const DIRECT: PrimitiveCase[] = [
     drawSvgPath,
     (fn, d) => fn(d, 'M4 4 L20 4 L20 20 Z', { x: 10, y: 10, size: 12, fill: '#112233', stroke: 'primary' }),
     'fill and stroke',
+  ),
+  primitive(drawTextBox, (fn, d) =>
+    fn(d, 'A **bold** and *slanted* text, tracked and set in a box.\nSecond line.', {
+      x: 20,
+      y: 40,
+      width: 50,
+      font: { family: 'helvetica' },
+      size: 11,
+      charSpace: 0.3,
+      markup: true,
+      color: 'primary',
+    }),
+  ),
+  primitive(
+    drawTextBox,
+    (fn, d) =>
+      fn(d, LONG, {
+        x: 20,
+        y: 40,
+        width: 50,
+        font: { family: 'times' },
+        size: 9,
+        align: 'justify',
+        maxLines: 3,
+        ellipsis: true,
+      }),
+    'justified and cut',
   ),
   primitive(drawHighlightedText, (fn, d) => fn(d, 'Total', { x: 20, y: 40, strong: true })),
   primitive(drawIconWithText, (fn, d) =>

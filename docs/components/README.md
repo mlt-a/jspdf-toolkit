@@ -18,6 +18,7 @@ children:
   - signature-zone.md
   - shapes.md
   - svg-path.md
+  - text-box.md
   - table.md
   - donut-chart.md
   - stacked-bar.md
@@ -166,10 +167,11 @@ bold italic face: the examples avoid it, so they draw without a warning.
 
 ## Shapes
 
-| Component                   | Draws                                                                                     |
-| --------------------------- | ----------------------------------------------------------------------------------------- |
-| [Shapes](shapes.md)         | `drawRect`, `drawCircle`, `drawLine`, `drawArrow`: free colors, placed by coordinates.    |
-| [Vector paths](svg-path.md) | `drawSvgPath`, `parseSvgPath`: the `d` of an SVG path, scaled to a square, arcs included. |
+| Component                   | Draws                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| [Shapes](shapes.md)         | `drawRect`, `drawCircle`, `drawLine`, `drawArrow`: free colors, placed by coordinates.       |
+| [Vector paths](svg-path.md) | `drawSvgPath`, `parseSvgPath`: the `d` of an SVG path, scaled to a square, arcs included.    |
+| [Text boxes](text-box.md)   | `drawTextBox`, `measureTextBox`: text at a position, in any family, measured as it is drawn. |
 
 ## Data
 

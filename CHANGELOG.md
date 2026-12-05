@@ -25,6 +25,16 @@ All notable changes to this project are documented here. The format follows
     the square), a `fill` and a `stroke`, a `lineWidth` in `viewBox` units, a `lineCap` and a `lineJoin`. Path data that
     is malformed throws an `InvalidOptionError` before anything is drawn.
   - New types `SvgPathOptions`, `PathCommand` and `LineJoin`.
+- `drawTextBox` and `measureTextBox`: text set at a position and measured with the same numbers, for layouts placed by
+  coordinates (a slide, a card).
+  - Any registered family, a `size` and a `charSpace` in points, a `lineHeight` as a multiple of the size. A line sits in
+    its line height as CSS sets it (half the leading above and under); `ascent` and `descent` take the metrics of the
+    font as shares of the size.
+  - `markup` sets `**bold**` and `*italic*` inline through the flow of `richText`; `\n` breaks a line; `align` is
+    `'left'`, `'center'`, `'right'` or `'justify'` (only the typed spaces stretch, each word keeping its face and its
+    letter spacing); `maxLines` cuts the text, and `ellipsis` ends the last line in `…`.
+  - Both return `TextBoxMetrics` (`height`, `lineCount`, `lines`, `width`), the same for a measure and for a draw.
+  - New types `TextBoxOptions`, `TextBoxMeasureOptions`, `TextBoxFont`, `TextBoxAlign` and `TextBoxMetrics`.
 
 ## [0.8.0] - 2026-12-02
 
